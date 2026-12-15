@@ -45,13 +45,21 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
   const [erroPagamento, setErroPagamento] = useState('');
   const [confirmandoPagamento, setConfirmandoPagamento] = useState(false);
 
-  useEffect(() => {
-    const cep = enderecoEntrega.cep.replace(/\D/g, '');
-    if (cep.length !== 8) {
+  // Quando o CEP muda para um valor incompleto, a consulta e a mensagem anteriores são
+  // descartadas. O ajuste acontece durante a renderização (padrão do React para "estado que
+  // depende de uma entrada"), e não dentro do efeito, para evitar uma renderização extra.
+  const [cepObservado, setCepObservado] = useState<string | null>(null);
+  if (cepObservado !== enderecoEntrega.cep) {
+    setCepObservado(enderecoEntrega.cep);
+    if (enderecoEntrega.cep.replace(/\D/g, '').length !== 8) {
       setBuscandoCep(false);
       setMensagemCep('');
-      return;
     }
+  }
+
+  useEffect(() => {
+    const cep = enderecoEntrega.cep.replace(/\D/g, '');
+    if (cep.length !== 8) return;
 
     const controller = new AbortController();
     const temporizador = window.setTimeout(async () => {
@@ -191,22 +199,27 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
   const freteSacola = freteDisponivel ? (freteCotadoCentavos ?? 0) / 100 : 0;
   const totalSacola = subtotalSacola + freteSacola;
 
+  // Sempre que a UF ou o subtotal mudam, a cotação anterior é descartada e, se a UF for válida,
+  // uma nova consulta começa ("Calculando..."). Mesmo padrão de ajuste durante a renderização
+  // usado no CEP; o efeito abaixo só agenda a chamada à API.
+  const estadoFrete = enderecoEntrega.estado.trim().toUpperCase();
+  const freteConsultavel = /^[A-Z]{2}$/.test(estadoFrete) && subtotalCentavos > 0;
+  const entradaFrete = `${enderecoEntrega.estado}|${subtotalCentavos}`;
+  const [entradaFreteObservada, setEntradaFreteObservada] = useState<string | null>(null);
+  if (entradaFreteObservada !== entradaFrete) {
+    setEntradaFreteObservada(entradaFrete);
+    setFreteCotadoCentavos(null);
+    setChaveCotacaoFrete(null);
+    setBuscandoFrete(freteConsultavel);
+    setErroFrete('');
+  }
+
   useEffect(() => {
     const estado = enderecoEntrega.estado.trim().toUpperCase();
-    if (!/^[A-Z]{2}$/.test(estado) || subtotalCentavos <= 0) {
-      setFreteCotadoCentavos(null);
-      setChaveCotacaoFrete(null);
-      setBuscandoFrete(false);
-      setErroFrete('');
-      return;
-    }
+    if (!/^[A-Z]{2}$/.test(estado) || subtotalCentavos <= 0) return;
 
     let consultaAtiva = true;
     const chave = `${estado}|${subtotalCentavos}`;
-    setFreteCotadoCentavos(null);
-    setChaveCotacaoFrete(null);
-    setBuscandoFrete(true);
-    setErroFrete('');
     const temporizador = window.setTimeout(async () => {
       try {
         const freteCentavos = await api.estimarFrete(estado, subtotalCentavos);
