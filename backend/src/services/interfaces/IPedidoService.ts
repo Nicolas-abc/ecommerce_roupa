@@ -1,5 +1,5 @@
 import type { PedidoComDetalhes } from '../../repositories/interfaces/IPedidoRepository.js';
-import type { SolicitacaoTroca } from '../../generated/prisma/client.js';
+import type { ITrocaService } from './ITrocaService.js';
 
 export type PedidoAcompanhamento = {
   id: number;
@@ -51,7 +51,8 @@ export type PedidoAcompanhamento = {
   }>;
 };
 
-export interface IPedidoService {
+/** Pedidos; inclui o pós-venda (ITrocaService), que é delegado ao TrocaServiceImpl. */
+export interface IPedidoService extends ITrocaService {
   listar(): Promise<PedidoComDetalhes[]>;
   criar(dados: unknown): Promise<PedidoComDetalhes>;
   acompanhar(dados: unknown): Promise<PedidoAcompanhamento>;
@@ -65,7 +66,4 @@ export interface IPedidoService {
   marcarEntregue(idInformado: string | undefined): Promise<PedidoComDetalhes>;
   marcarEnviado(idInformado: string | undefined, codigoRastreio: unknown): Promise<PedidoComDetalhes>;
   confirmarRecebimentoCliente(idInformado: string | undefined, dados: unknown): Promise<PedidoComDetalhes>;
-  marcarSolicitacaoRecebida(idInformado: string | undefined): Promise<SolicitacaoTroca>;
-  concluirSolicitacao(idInformado: string | undefined): Promise<SolicitacaoTroca>;
-  solicitarTroca(dados: unknown): Promise<SolicitacaoTroca>;
 }
