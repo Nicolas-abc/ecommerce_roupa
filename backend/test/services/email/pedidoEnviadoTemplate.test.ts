@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { criarEmailPedidoEnviado } from './pedidoEnviadoTemplate.js';
+import { criarEmailPedidoEnviado } from '../../../src/services/email/pedidoEnviadoTemplate.js';
 
 test('monta aviso de envio com pedido, rastreio e instrução para o cliente', () => {
   const email = criarEmailPedidoEnviado({

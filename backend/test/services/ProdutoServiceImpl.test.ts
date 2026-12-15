@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { IProdutoRepository } from '../repositories/interfaces/IProdutoRepository.js';
-import { ProdutoServiceImpl } from './ProdutoServiceImpl.js';
+import type { IProdutoRepository } from '../../src/repositories/interfaces/IProdutoRepository.js';
+import { ProdutoServiceImpl } from '../../src/services/ProdutoServiceImpl.js';
 
 const repository: IProdutoRepository = {
   async findBySku() {

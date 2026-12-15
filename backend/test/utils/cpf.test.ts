@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { mascararCpf, validarCpf } from './cpf.js';
+import { mascararCpf, validarCpf } from '../../src/utils/cpf.js';
 
 test('aceita CPF válido com pontuação', () => {
   assert.equal(validarCpf('529.982.247-25'), true);

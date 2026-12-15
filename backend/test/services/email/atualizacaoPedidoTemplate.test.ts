@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { criarEmailAtualizacaoPedido } from './atualizacaoPedidoTemplate.js';
+import { criarEmailAtualizacaoPedido } from '../../../src/services/email/atualizacaoPedidoTemplate.js';
 
 test('monta aviso de atualização com o pedido e detalhes informados', () => {
   const email = criarEmailAtualizacaoPedido({

@@ -5,7 +5,7 @@ import {
   createAdminSession,
   hasActiveAdminSession,
   revokeAdminSession,
-} from './adminSession.js';
+} from '../../src/auth/adminSession.js';
 
 test('sessão do admin é válida até expirar', () => {
   const inicio = 1_000_000;

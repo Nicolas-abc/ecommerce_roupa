@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { extrairRemetente, SmtpEmailPedidoSender } from './EmailPedidoSender.js';
+import { extrairRemetente, SmtpEmailPedidoSender } from '../../../src/services/email/EmailPedidoSender.js';
 
 const chaves = ['SMTP_HOST', 'SMTP_PORT', 'SMTP_SECURE', 'SMTP_USER', 'SMTP_PASS', 'EMAIL_FROM', 'BREVO_API_KEY'] as const;
 type Ambiente = Partial<Record<(typeof chaves)[number], string>>;

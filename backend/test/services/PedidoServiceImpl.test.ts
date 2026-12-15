@@ -6,9 +6,9 @@ import type {
   NovaSolicitacaoTrocaDTO,
   PedidoComDetalhes,
   ResultadoEntrega,
-} from '../repositories/interfaces/IPedidoRepository.js';
-import type { SolicitacaoTroca } from '../generated/prisma/client.js';
-import { PedidoServiceImpl } from './PedidoServiceImpl.js';
+} from '../../src/repositories/interfaces/IPedidoRepository.js';
+import type { SolicitacaoTroca } from '../../src/generated/prisma/client.js';
+import { PedidoServiceImpl } from '../../src/services/PedidoServiceImpl.js';
 
 function criarRepositorioDeTeste(pedidoAcompanhamento: PedidoComDetalhes | null = null) {
   const pedidosCriados: CriarPedidoDTO[] = [];

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { criarEmailPedidoConfirmado } from './pedidoCriadoTemplate.js';
+import { criarEmailPedidoConfirmado } from '../../../src/services/email/pedidoCriadoTemplate.js';
 
 test('monta confirmação após pagamento com pedido, horários, itens e valores', () => {
   const email = criarEmailPedidoConfirmado({

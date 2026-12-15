@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import type { Request, Response } from 'express';
-import { PedidoController } from './PedidoController.js';
-import type { IPedidoService } from '../services/interfaces/IPedidoService.js';
+import { PedidoController } from '../../src/controllers/PedidoController.js';
+import type { IPedidoService } from '../../src/services/interfaces/IPedidoService.js';
 
 test('converte código de rastreio duplicado em conflito 409 com mensagem clara', async () => {
   const controller = new PedidoController({

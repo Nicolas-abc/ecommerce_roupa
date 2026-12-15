@@ -1,0 +1,12 @@
+{
+  // Checagem de tipos dos testes (não gera arquivos). Use: npm run typecheck
+  "extends": "../tsconfig.json",
+  "include": ["./**/*.ts", "../src/**/*.ts"],
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
+    "sourceMap": false
+  }
+}

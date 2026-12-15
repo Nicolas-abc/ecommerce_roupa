@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { AppError } from '../errors/appError.js';
-import { calcularFreteCentavos } from './frete.js';
+import { AppError } from '../../src/errors/appError.js';
+import { calcularFreteCentavos } from '../../src/services/frete.js';
 
 test('calcula frete acadêmico por região com origem em Maceió', () => {
   assert.equal(calcularFreteCentavos('AL', 10_000), 1_490);
