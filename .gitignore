@@ -20,4 +20,6 @@ backend/dist/
 backend/.agents/
 backend/.claude/
 backend/.cursor/
-backend/.devin/.vscode/
+backend/.devin/
+.vscode/
+.neon

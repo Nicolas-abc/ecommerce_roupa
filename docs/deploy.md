@@ -20,12 +20,11 @@ Faça os passos na ordem: cada serviço precisa do endereço do anterior.
 
 ## 1. Banco de dados — Neon
 
-1. Crie uma conta em https://neon.tech e um projeto (região mais próxima: São Paulo, se houver; senão, US East).
-2. Em **Connect**, desative **Connection pooling** e copie a connection string. Ela tem este formato:
-   `postgresql://usuario:senha@ep-xxxx.sa-east-1.aws.neon.tech/neondb?sslmode=require`
-3. Se a string tiver `&channel_binding=require` no final, apague esse trecho.
+O projeto já está ligado ao Neon (`purple-dust-38314764`, branch `production`) pela Neon CLI (`neon init`), e as migrações já foram aplicadas. O vínculo fica no arquivo `.neon`, que não vai para o Git.
 
-Guarde essa string: ela é o `DATABASE_URL`. As tabelas são criadas automaticamente pela API no primeiro deploy.
+A connection string está no `.env` da raiz, na variável **`DATABASE_URL_UNPOOLED`** (conexão direta, sem pooler). É esse valor que vai no `DATABASE_URL` do Render: a API aplica as migrações ao iniciar, e migrações precisam da conexão direta. Não copie a connection string para o Git nem para mensagens.
+
+Para configurar em outra máquina: instale a CLI (`npm i -g neon`), rode `neon login` e depois `neon init -y --agent claude-code --org-id org-rough-waterfall-36645436 --project-id purple-dust-38314764 --no-config`.
 
 ## 2. E-mails — Mailtrap Email Sandbox
 
@@ -44,7 +43,7 @@ Guarde essa string: ela é o `DATABASE_URL`. As tabelas são criadas automaticam
 
 | Variável | Valor |
 | --- | --- |
-| `DATABASE_URL` | string do Neon (passo 1) |
+| `DATABASE_URL` | valor de `DATABASE_URL_UNPOOLED` do `.env` da raiz (passo 1) |
 | `ADMIN_USER` | e-mail de login do painel |
 | `ADMIN_PASS` | **senha forte** — o painel estará na internet |
 | `CORS_ORIGINS` | por enquanto `http://localhost:5173` (ajustado no passo 5) |
