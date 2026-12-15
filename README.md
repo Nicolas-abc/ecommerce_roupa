@@ -49,9 +49,34 @@ docker compose down
 
 Não use `docker compose down -v` se quiser preservar o banco e as imagens enviadas.
 
+## Rodar fora do Docker
+
+Útil para desenvolver com recarga automática. Requer **Node.js 22** (o mesmo das imagens Docker e do Render). Só o banco (e, se quiser ver os e-mails, o Mailpit) roda no Docker:
+
+```bash
+docker compose up -d db mailpit
+```
+
+Em `backend/.env`, use os valores de `backend/.env.example` para rodar fora do Docker: `DATABASE_URL` apontando para `localhost:5433` (com o mesmo usuário e senha do `.env` da raiz) e, para o Mailpit, `SMTP_HOST="localhost"`. Depois, em dois terminais:
+
+```bash
+cd backend
+npm install
+npm run migrate:deploy   # aplica as migrações no banco
+npm run dev              # gera o cliente do Prisma e sobe a API em http://localhost:3333
+```
+
+```bash
+cd frontend
+npm install
+npm run dev              # loja em http://localhost:5173
+```
+
+Se o contêiner `frontend` estiver rodando, pare-o antes (`docker compose stop frontend`), porque ele também usa a porta 5173.
+
 ## Publicar na internet
 
-Para apresentar em um endereço público usando serviços gratuitos (Vercel, Render, Neon e Mailtrap), siga o guia [docs/deploy.md](docs/deploy.md).
+Para apresentar em um endereço público usando serviços gratuitos (Vercel, Render, Neon e Brevo), siga o guia [docs/deploy.md](docs/deploy.md).
 
 ## Verificações
 
@@ -59,8 +84,10 @@ Os comandos abaixo podem ser executados nos diretórios indicados:
 
 ```bash
 cd backend
-npm test
-npm run build
+npm run generate    # gera o cliente do Prisma em src/generated/ (o build e o dev já chamam)
+npm test            # roda todos os arquivos test/**/*.test.ts (Node 22)
+npm run typecheck   # checa os tipos dos testes
+npm run build       # generate + compilação para dist/
 ```
 
 ```bash
@@ -69,25 +96,39 @@ npm run lint
 npm run build
 ```
 
+O cliente do Prisma (`backend/src/generated/`) não fica no Git: ele é gerado a partir de `prisma/schema.prisma` pelo `npm run generate`. Rode-o depois de clonar o projeto ou de mudar o schema; o `build`, o `dev` e o Dockerfile já fazem isso.
+
 Os testes atuais cobrem validações de produto e pedidos, cálculo de frete, solicitação de troca, montagem dos e-mails, validação/máscara de CPF e expiração da sessão do painel (8 horas). Eles não substituem uma verificação manual do fluxo com o banco: cadastrar produto, comprar, confirmar entrega e solicitar troca.
 
 ## Organização do código
 
 ```text
 frontend/src/
-  pages/                 telas completas da loja e do painel
-  components/admin/      formulário, estoque e histórico reutilizáveis no painel
+  App.tsx                composição: cabeçalho, telas e modais
+  pages/                 telas completas (vitrine, trocas, acompanhamento, login e painel)
+  components/layout/     cabeçalho e banner de notificação
+  components/storefront/ modal de detalhes do produto
+  components/cart/       sacola, checkout, revisão e pagamento simulado
+  components/admin/      formulário, estoque, vendas e modal de variante do painel
   hooks/                 estado e ações da aplicação
   types/                 tipos compartilhados entre telas e componentes
   services/              chamadas HTTP para a API
+  utils/                 formatação e textos de status
 backend/src/
-  controller/            entrada e resposta HTTP
-  services/              validações e regras de negócio
+  server.ts              configuração do Express (CORS, JSON, rotas, erros) e rotina de expiração
+  routes/                associação entre URL e controller (composition root)
+  controllers/           entrada e resposta HTTP (produtos, pedidos, login do painel)
+  services/              casos de uso: PedidoServiceImpl, TrocaServiceImpl, ProdutoServiceImpl
+  services/email/        templates, envio (SMTP ou Brevo) e notificador em segundo plano
   repositories/          consultas e transações com o banco
-  routes/                associação entre URL e controller
+  utils/                 regras puras (regrasPedido, regrasTroca), frete e CPF
+  auth/                  sessões do painel (8 horas, em memória)
+  middlewares/           autenticação do painel, upload, rate limit e tratador de erros
+  generated/             cliente do Prisma (gerado, fora do Git)
+backend/test/            testes automatizados, espelhando a estrutura de src/
 ```
 
-No backend, tanto produtos quanto pedidos seguem o fluxo **rota → controller → service → repository**.
+No backend, tanto produtos quanto pedidos seguem o fluxo **rota → controller → service → repository**. As validações e regras de negócio que não dependem do banco ficam em funções puras (`utils/regrasPedido.ts` e `utils/regrasTroca.ts`); o pós-venda fica no `TrocaServiceImpl`, chamado pelo `PedidoServiceImpl`.
 
 ## Limites da demonstração
 

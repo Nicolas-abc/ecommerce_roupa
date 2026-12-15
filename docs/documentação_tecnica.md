@@ -27,12 +27,15 @@ O **Atelier Moda** é uma aplicação web full-stack de comércio eletrônico B2
 
 O sistema adota uma arquitetura **Cliente-Servidor (RESTful)** desacoplada em três camadas:
 
-1. **Camada de Apresentação (`frontend/`):** Single Page Application (SPA) construída em **React 19 + TypeScript + Vite + Tailwind CSS 4**. O `App.tsx` reúne as telas, `hooks/` concentra estado e ações da interface, `pages/` contém telas completas e `components/` contém partes reutilizáveis. As chamadas HTTP ficam centralizadas em `src/services/api.ts` utilizando `fetch` nativo.
+1. **Camada de Apresentação (`frontend/`):** Single Page Application (SPA) construída em **React 19 + TypeScript + Vite + Tailwind CSS 4**. O `App.tsx` só compõe a aplicação (cabeçalho, telas pela aba ativa e modais); `hooks/` concentra estado e ações da interface, `pages/` contém telas completas e `components/` contém as partes da interface, agrupadas em `layout/` (cabeçalho e notificação), `storefront/` (modal do produto), `cart/` (sacola, checkout, revisão e pagamento simulado) e `admin/` (formulário, estoque, vendas e modal de variante). As chamadas HTTP ficam centralizadas em `src/services/api.ts` utilizando `fetch` nativo.
 2. **Camada de Aplicação e Domínio (`backend/`):** API RESTful em **Node.js + Express + TypeScript**, organizada em camadas (**Controller → Service → Repository**):
-   * **Controllers (`src/controller/`):** Recebem requisições HTTP, validam parâmetros e retornam códigos de status semânticos (`200`, `201`, `204`, `400`, `401`, `404`, `409`, `413`, `429`, `500`).
-   * **Services (`src/services/`):** Aplicam as validações e regras de negócio de produtos e pedidos.
+   * **Controllers (`src/controllers/`):** Recebem requisições HTTP, validam parâmetros e retornam códigos de status semânticos (`200`, `201`, `204`, `400`, `401`, `404`, `409`, `413`, `429`, `500`). O `AuthController` trata o login e o logout do painel.
+   * **Services (`src/services/`):** Orquestram os casos de uso de produtos, pedidos (`PedidoServiceImpl`) e pós-venda (`TrocaServiceImpl`, acionado pelo serviço de pedidos). O `NotificadorPedido` (`services/email/`) dispara os e-mails em segundo plano.
+   * **Regras puras (`src/utils/`):** `regrasPedido.ts` e `regrasTroca.ts` concentram validações de entrada, prazos (reserva de 30 minutos, pós-venda de 7 dias) e textos dos e-mails, sem acesso ao banco.
+   * **Autenticação e middlewares:** `src/auth/adminSession.ts` guarda as sessões do painel (8 horas, em memória); `src/middlewares/` contém a proteção das rotas do painel, o upload de imagens, os limites de requisições e o tratador de erros final.
    * **Repositories (`src/repositories/`):** Isolam consultas e transações do Prisma por meio das interfaces `IProdutoRepository` e `IPedidoRepository`.
-   * **Fluxos:** produtos usam `ProdutoController → ProdutoServiceImpl → ProdutoRepositoryImpl`; pedidos usam `PedidoController → PedidoServiceImpl → PedidoRepositoryImpl`.
+   * **Fluxos:** produtos usam `ProdutoController → ProdutoServiceImpl → ProdutoRepositoryImpl`; pedidos usam `PedidoController → PedidoServiceImpl → PedidoRepositoryImpl`; trocas usam `PedidoController → PedidoServiceImpl → TrocaServiceImpl → PedidoRepositoryImpl`.
+   * **Testes e código gerado:** os testes automatizados ficam em `backend/test/` (espelhando `src/`) e rodam com `npm test`; o cliente do Prisma é gerado em `src/generated/` por `npm run generate` (chamado pelo `build` e pelo `dev`) e não é versionado.
 3. **Camada de Persistência (PostgreSQL 16):** Banco de dados relacional executado em container Docker, garantindo integridade referencial e isolamento transacional.
 
 ---
