@@ -9,8 +9,8 @@ RUN npm ci
 
 COPY . .
 
-RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" node node_modules/prisma/build/index.js generate
-RUN npm run build
+# O build roda "npm run generate" (cliente do Prisma) antes do tsc; a URL é fictícia, só para o generate.
+RUN DATABASE_URL="postgresql://dummy:dummy@localhost:5432/dummy" npm run build
 
 FROM node:22-alpine AS runtime
 

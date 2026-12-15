@@ -6,11 +6,12 @@
   "main": "index.js",
   "scripts": {
     "test": "node --import tsx src/middlewares/adminSession.test.ts && node --import tsx src/controller/PedidoController.test.ts && node --import tsx src/services/ProdutoServiceImpl.test.ts && node --import tsx src/services/PedidoServiceImpl.test.ts && node --import tsx src/services/email/pedidoCriadoTemplate.test.ts && node --import tsx src/services/email/pedidoEnviadoTemplate.test.ts && node --import tsx src/services/email/atualizacaoPedidoTemplate.test.ts && node --import tsx src/services/email/EmailPedidoSender.test.ts && node --import tsx src/services/frete.test.ts && node --import tsx src/utils/cpf.test.ts",
-    "build": "node node_modules/typescript/bin/tsc -p tsconfig.json",
+    "generate": "node node_modules/prisma/build/index.js generate",
+    "build": "npm run generate && node node_modules/typescript/bin/tsc -p tsconfig.json",
     "start": "node dist/server.js",
     "migrate:deploy": "node node_modules/prisma/build/index.js migrate deploy",
     "postinstall": "node node_modules/prisma/build/index.js skills sync || exit 0",
-    "dev": "node node_modules/tsx/dist/cli.mjs watch src/server.ts"
+    "dev": "npm run generate && node node_modules/tsx/dist/cli.mjs watch src/server.ts"
   },
   "keywords": [],
   "author": "",
