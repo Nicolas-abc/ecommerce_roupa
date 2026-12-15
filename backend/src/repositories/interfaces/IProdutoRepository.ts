@@ -19,7 +19,20 @@ export interface CriarProdutoDTO {
   categoria: string;
   composicaoTextil?: string | null;
   imagemUrl?: string | null;
+  /** Arquivo enviado pelo painel, salvo junto com o produto. */
+  imagem?: ImagemEnviada;
   variantes: NovaVarianteDTO[];
+}
+
+export interface ImagemEnviada {
+  id: string;
+  mimeType: string;
+  dados: Buffer;
+}
+
+export interface ImagemArmazenada {
+  mimeType: string;
+  dados: Uint8Array;
 }
 
 export interface IProdutoRepository {
@@ -30,4 +43,5 @@ export interface IProdutoRepository {
   addVariante(produtoId: number, dados: NovaVarianteDTO): Promise<VarianteProduto>;
   updateEstoque(sku: string, novaQuantidade: number): Promise<VarianteProduto>;
   delete(id: number): Promise<void>;
+  findImagem(id: string): Promise<ImagemArmazenada | null>;
 }

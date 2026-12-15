@@ -18,7 +18,7 @@ cp backend/.env.example backend/.env
 
 Os arquivos `.env` contêm configurações locais e não devem ser enviados ao Git nem incluídos em ZIPs compartilhados. Para uma apresentação local, os valores de exemplo funcionam; troque a senha administrativa se outras pessoas tiverem acesso ao computador.
 
-Para habilitar os e-mails, preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` e `EMAIL_FROM` em `backend/.env`. `SMTP_USER` e `SMTP_PASS` são opcionais, mas devem estar preenchidos juntos ou ambos vazios para um servidor local sem autenticação, como Mailpit. O sistema envia confirmação após o pagamento e atualizações de envio, entrega, cancelamento e pós-venda. Os e-mails saem em segundo plano e, se falharem, a operação do pedido continua registrada. Depois de alterar `.env`, recrie o backend com `docker compose up --build -d backend`.
+Os e-mails da demonstração vão para o **Mailpit**, uma caixa de entrada de teste que sobe junto com o `docker compose`: nenhuma mensagem sai para a internet e todas aparecem em http://localhost:8025. Para isso, use em `backend/.env` os valores de Mailpit indicados em `backend/.env.example`. Para enviar e-mails reais, preencha `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE` e `EMAIL_FROM` em `backend/.env`. `SMTP_USER` e `SMTP_PASS` são opcionais, mas devem estar preenchidos juntos ou ambos vazios para um servidor local sem autenticação, como Mailpit. O sistema envia confirmação após o pagamento e atualizações de envio, entrega, cancelamento e pós-venda. Os e-mails saem em segundo plano e, se falharem, a operação do pedido continua registrada. Depois de alterar `.env`, recrie o backend com `docker compose up --build -d backend`.
 
 Inicie os serviços:
 
@@ -33,6 +33,7 @@ Na primeira inicialização, o Docker cria o banco e o backend aplica as migraç
 | Loja e painel | http://localhost:5173 |
 | API | http://localhost:3333 |
 | Banco PostgreSQL | localhost:5433 |
+| E-mails de teste (Mailpit) | http://localhost:8025 |
 
 Para abrir o painel, acesse http://localhost:5173/admin e use o `ADMIN_USER` e o `ADMIN_PASS` configurados em `backend/.env`. Depois, cadastre produtos para que apareçam na vitrine.
 
@@ -47,6 +48,10 @@ docker compose down
 ```
 
 Não use `docker compose down -v` se quiser preservar o banco e as imagens enviadas.
+
+## Publicar na internet
+
+Para apresentar em um endereço público usando serviços gratuitos (Vercel, Render, Neon e Mailtrap), siga o guia [docs/deploy.md](docs/deploy.md).
 
 ## Verificações
 

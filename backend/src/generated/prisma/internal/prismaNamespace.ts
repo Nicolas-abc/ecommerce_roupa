@@ -398,6 +398,7 @@ type FieldRefInputType<Model, FieldType> = Model extends never ? never : FieldRe
 
 export const ModelName = {
   Produto: 'Produto',
+  ImagemProduto: 'ImagemProduto',
   VarianteProduto: 'VarianteProduto',
   Pedido: 'Pedido',
   ItemPedido: 'ItemPedido',
@@ -417,7 +418,7 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
     omit: GlobalOmitOptions
   }
   meta: {
-    modelProps: "produto" | "varianteProduto" | "pedido" | "itemPedido" | "solicitacaoTroca"
+    modelProps: "produto" | "imagemProduto" | "varianteProduto" | "pedido" | "itemPedido" | "solicitacaoTroca"
     txIsolationLevel: TransactionIsolationLevel
   }
   model: {
@@ -492,6 +493,80 @@ export type TypeMap<ExtArgs extends runtime.Types.Extensions.InternalArgs = runt
         count: {
           args: Prisma.ProdutoCountArgs<ExtArgs>
           result: runtime.Types.Utils.Optional<Prisma.ProdutoCountAggregateOutputType> | number
+        }
+      }
+    }
+    ImagemProduto: {
+      payload: Prisma.$ImagemProdutoPayload<ExtArgs>
+      fields: Prisma.ImagemProdutoFieldRefs
+      operations: {
+        findUnique: {
+          args: Prisma.ImagemProdutoFindUniqueArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload> | null
+        }
+        findUniqueOrThrow: {
+          args: Prisma.ImagemProdutoFindUniqueOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>
+        }
+        findFirst: {
+          args: Prisma.ImagemProdutoFindFirstArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload> | null
+        }
+        findFirstOrThrow: {
+          args: Prisma.ImagemProdutoFindFirstOrThrowArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>
+        }
+        findMany: {
+          args: Prisma.ImagemProdutoFindManyArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>[]
+        }
+        create: {
+          args: Prisma.ImagemProdutoCreateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>
+        }
+        createMany: {
+          args: Prisma.ImagemProdutoCreateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        createManyAndReturn: {
+          args: Prisma.ImagemProdutoCreateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>[]
+        }
+        delete: {
+          args: Prisma.ImagemProdutoDeleteArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>
+        }
+        update: {
+          args: Prisma.ImagemProdutoUpdateArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>
+        }
+        deleteMany: {
+          args: Prisma.ImagemProdutoDeleteManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateMany: {
+          args: Prisma.ImagemProdutoUpdateManyArgs<ExtArgs>
+          result: BatchPayload
+        }
+        updateManyAndReturn: {
+          args: Prisma.ImagemProdutoUpdateManyAndReturnArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>[]
+        }
+        upsert: {
+          args: Prisma.ImagemProdutoUpsertArgs<ExtArgs>
+          result: runtime.Types.Utils.PayloadToResult<Prisma.$ImagemProdutoPayload>
+        }
+        aggregate: {
+          args: Prisma.ImagemProdutoAggregateArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.AggregateImagemProduto>
+        }
+        groupBy: {
+          args: Prisma.ImagemProdutoGroupByArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImagemProdutoGroupByOutputType>[]
+        }
+        count: {
+          args: Prisma.ImagemProdutoCountArgs<ExtArgs>
+          result: runtime.Types.Utils.Optional<Prisma.ImagemProdutoCountAggregateOutputType> | number
         }
       }
     }
@@ -845,6 +920,16 @@ export const ProdutoScalarFieldEnum = {
 export type ProdutoScalarFieldEnum = (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum]
 
 
+export const ImagemProdutoScalarFieldEnum = {
+  id: 'id',
+  mimeType: 'mimeType',
+  dados: 'dados',
+  criadoEm: 'criadoEm'
+} as const
+
+export type ImagemProdutoScalarFieldEnum = (typeof ImagemProdutoScalarFieldEnum)[keyof typeof ImagemProdutoScalarFieldEnum]
+
+
 export const VarianteProdutoScalarFieldEnum = {
   id: 'id',
   sku: 'sku',
@@ -1019,6 +1104,20 @@ export type ListDateTimeFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaM
 
 
 /**
+ * Reference to a field of type 'Bytes'
+ */
+export type BytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes'>
+    
+
+
+/**
+ * Reference to a field of type 'Bytes[]'
+ */
+export type ListBytesFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Bytes[]'>
+    
+
+
+/**
  * Reference to a field of type 'Float'
  */
 export type FloatFieldRefInput<$PrismaModel> = FieldRefInputType<$PrismaModel, 'Float'>
@@ -1183,6 +1282,7 @@ export interface PrismaClientOptionsWithAdapter extends PrismaClientBaseOptions 
 export type PrismaClientOptions = PrismaClientOptionsWithAccelerateUrl | PrismaClientOptionsWithAdapter
 export type GlobalOmitConfig = {
   produto?: Prisma.ProdutoOmit
+  imagemProduto?: Prisma.ImagemProdutoOmit
   varianteProduto?: Prisma.VarianteProdutoOmit
   pedido?: Prisma.PedidoOmit
   itemPedido?: Prisma.ItemPedidoOmit

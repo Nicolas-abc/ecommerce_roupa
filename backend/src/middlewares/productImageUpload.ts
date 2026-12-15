@@ -1,26 +1,19 @@
-import { mkdirSync } from 'node:fs';
 import path from 'node:path';
-import { randomUUID } from 'node:crypto';
 import multer from 'multer';
 import { AppError } from '../errors/appError.js';
 
+/** Pasta de imagens antigas, gravadas em disco antes de as imagens irem para o banco. */
 export const uploadDirectory = path.resolve(process.cwd(), 'uploads');
 
-mkdirSync(uploadDirectory, { recursive: true });
-
-const extensionsByMimeType: Record<string, string> = {
+export const extensionsByMimeType: Record<string, string> = {
   'image/jpeg': '.jpg',
   'image/png': '.png',
   'image/webp': '.webp',
 };
 
+// O arquivo fica em memória até ser validado e salvo no banco junto com o produto.
 export const uploadProductImage = multer({
-  storage: multer.diskStorage({
-    destination: uploadDirectory,
-    filename(_req, file, callback) {
-      callback(null, `${randomUUID()}${extensionsByMimeType[file.mimetype] || ''}`);
-    },
-  }),
+  storage: multer.memoryStorage(),
   limits: { fileSize: 5 * 1024 * 1024, files: 1 },
   fileFilter(_req, file, callback) {
     if (!extensionsByMimeType[file.mimetype]) {

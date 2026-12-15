@@ -9,6 +9,7 @@
  * 🟢 You can import this file directly.
  */
 export type * from './models/Produto.ts'
+export type * from './models/ImagemProduto.ts'
 export type * from './models/VarianteProduto.ts'
 export type * from './models/Pedido.ts'
 export type * from './models/ItemPedido.ts'

@@ -5,8 +5,9 @@ header `x-admin-token`. Envie os campos do produto, `variantes` como JSON e, opc
 o arquivo no campo `imagem`.
 
 São aceitos arquivos JPG, PNG e WEBP de até 5 MB. O backend valida o tipo e a assinatura do
-arquivo e publica imagens em `/uploads`. Em Docker, os arquivos ficam no volume persistente
-`product_images`. Configure `PUBLIC_API_URL` com a URL pública da API quando ela não for
+arquivo e guarda a imagem no banco de dados (tabela `ImagemProduto`), servida em `/uploads`.
+Assim as imagens não se perdem em hospedagens com disco temporário. Imagens antigas, gravadas em
+disco antes dessa mudança, continuam sendo servidas da pasta `uploads` (volume `product_images` no Docker). Configure `PUBLIC_API_URL` com a URL pública da API quando ela não for
 acessada por `http://localhost:3333`.
 
 O formulário administrativo mostra uma prévia local da imagem e dos dados do produto antes

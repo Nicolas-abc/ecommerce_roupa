@@ -52,6 +52,7 @@ export const AnyNull = runtime.AnyNull
 
 export const ModelName = {
   Produto: 'Produto',
+  ImagemProduto: 'ImagemProduto',
   VarianteProduto: 'VarianteProduto',
   Pedido: 'Pedido',
   ItemPedido: 'ItemPedido',
@@ -87,6 +88,16 @@ export const ProdutoScalarFieldEnum = {
 } as const
 
 export type ProdutoScalarFieldEnum = (typeof ProdutoScalarFieldEnum)[keyof typeof ProdutoScalarFieldEnum]
+
+
+export const ImagemProdutoScalarFieldEnum = {
+  id: 'id',
+  mimeType: 'mimeType',
+  dados: 'dados',
+  criadoEm: 'criadoEm'
+} as const
+
+export type ImagemProdutoScalarFieldEnum = (typeof ImagemProdutoScalarFieldEnum)[keyof typeof ImagemProdutoScalarFieldEnum]
 
 
 export const VarianteProdutoScalarFieldEnum = {

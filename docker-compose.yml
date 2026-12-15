@@ -17,6 +17,14 @@ services:
       timeout: 5s
       retries: 5
 
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: mailpit-atelier-moda
+    restart: unless-stopped
+    ports:
+      - "8025:8025" # caixa de entrada de teste: http://localhost:8025
+      - "1025:1025" # SMTP para rodar o backend fora do Docker
+
   backend:
     build:
       context: ./backend
@@ -28,6 +36,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+      mailpit:
+        condition: service_started
     environment:
       PORT: 3333
       DATABASE_URL: postgresql://${POSTGRES_USER:-atelier}:${POSTGRES_PASSWORD:-atelier_password}@db:5432/${POSTGRES_DB:-atelier_moda}?schema=public

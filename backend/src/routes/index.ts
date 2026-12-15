@@ -12,6 +12,7 @@ import { createAdminSession, revokeAdminSession } from '../middlewares/adminSess
 import { limitarAcoesPublicas, limitarConsultaPedidos, limitarCriacaoPedidos, limitarEstimativaFrete, limitarLoginAdmin } from '../middlewares/rateLimits.js';
 
 const routes = Router();
+const uploadsRoutes = Router();
 
 // Composition Root
 const produtoRepository = new ProdutoRepositoryImpl();
@@ -79,7 +80,10 @@ routes.patch('/pedidos/:id/entregar', adminAuth, pedidoController.marcarEntregue
 routes.patch('/pedidos/:id/enviar', adminAuth, pedidoController.marcarEnviado);
 routes.post('/pedidos/:id/cancelar-admin', adminAuth, pedidoController.cancelarPedidoAdmin);
 
-export { routes };
+// Imagens de produto salvas no banco (as antigas, em disco, são servidas antes pelo express.static)
+uploadsRoutes.get('/:arquivo', produtoController.servirImagem);
+
+export { routes, uploadsRoutes };
 
 export function expirarPedidosPendentes(): Promise<number> {
   return pedidoService.expirarPedidosPendentes();

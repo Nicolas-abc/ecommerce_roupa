@@ -2,7 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import multer from 'multer';
-import { expirarPedidosPendentes, routes } from './routes/index.js';
+import { expirarPedidosPendentes, routes, uploadsRoutes } from './routes/index.js';
 import { AppError } from './errors/appError.js';
 import { uploadDirectory } from './middlewares/productImageUpload.js';
 
@@ -23,6 +23,13 @@ const allowedOrigins = (process.env.CORS_ORIGINS || 'http://localhost:5173')
   .filter(Boolean);
 
 app.disable('x-powered-by');
+
+// Em hospedagens com proxy (Render, Railway etc.), TRUST_PROXY=1 faz a API enxergar o IP real
+// do visitante; sem isso, todos dividiriam o mesmo limite de tentativas.
+const trustProxy = process.env.TRUST_PROXY?.trim();
+if (trustProxy) {
+  app.set('trust proxy', /^\d+$/.test(trustProxy) ? Number(trustProxy) : trustProxy);
+}
 app.use((req, res, next) => {
   const origin = req.headers.origin;
   if (origin && !allowedOrigins.includes(origin)) {
@@ -42,7 +49,8 @@ app.use(
   })
 );
 app.use(express.json({ limit: '100kb' }));
-app.use('/uploads', express.static(uploadDirectory, { index: false, maxAge: '1d' }));
+app.use('/uploads', express.static(uploadDirectory, { index: false, maxAge: '1d', fallthrough: true }));
+app.use('/uploads', uploadsRoutes);
 
 app.get('/', (_req, res) => {
   return res.status(200).json({ status: 'API Atelier Moda rodando' });

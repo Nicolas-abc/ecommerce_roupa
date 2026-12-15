@@ -21,6 +21,14 @@ model Produto {
     variantes        VarianteProduto[]
 }
 
+/// Imagens enviadas pelo painel ficam no banco para não depender do disco do servidor.
+model ImagemProduto {
+    id       String   @id
+    mimeType String
+    dados    Bytes
+    criadoEm DateTime @default(now())
+}
+
 model VarianteProduto {
     id                String  @id @default(cuid())
     sku               String  @unique

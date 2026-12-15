@@ -47,6 +47,11 @@ export { Prisma }
  */
 export type Produto = Prisma.ProdutoModel
 /**
+ * Model ImagemProduto
+ * Imagens enviadas pelo painel ficam no banco para não depender do disco do servidor.
+ */
+export type ImagemProduto = Prisma.ImagemProdutoModel
+/**
  * Model VarianteProduto
  * 
  */

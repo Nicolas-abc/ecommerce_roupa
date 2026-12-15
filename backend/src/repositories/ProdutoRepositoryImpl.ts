@@ -2,6 +2,7 @@ import { prisma } from '../lib/prisma.js';
 import type { Produto, VarianteProduto } from '../generated/prisma/client.js';
 import type {
   CriarProdutoDTO,
+  ImagemArmazenada,
   IProdutoRepository,
   NovaVarianteDTO,
   ProdutoComVariantes,
@@ -22,29 +23,41 @@ export class ProdutoRepositoryImpl implements IProdutoRepository {
   }
 
   async save(dados: CriarProdutoDTO): Promise<ProdutoComVariantes> {
-    const produto = await prisma.produto.create({
-      data: {
-        nome: dados.nome,
-        descricao: dados.descricao ?? null,
-        precoBase: dados.precoBase,
-        categoria: dados.categoria,
-        composicaoTextil: dados.composicaoTextil ?? null,
-        imagemUrl: dados.imagemUrl ?? dados.variantes[0]?.imagemUrl ?? null,
-        variantes: {
-          create: dados.variantes.map((v) => ({
-            sku: v.sku,
-            cor: v.cor,
-            tamanho: v.tamanho,
-            quantidadeEstoque: v.quantidadeEstoque,
-            imagemUrl: v.imagemUrl ?? null,
-          })),
+    const imagem = dados.imagem;
+    return prisma.$transaction(async (tx) => {
+      if (imagem) {
+        await tx.imagemProduto.create({
+          data: { id: imagem.id, mimeType: imagem.mimeType, dados: new Uint8Array(imagem.dados) },
+        });
+      }
+      return tx.produto.create({
+        data: {
+          nome: dados.nome,
+          descricao: dados.descricao ?? null,
+          precoBase: dados.precoBase,
+          categoria: dados.categoria,
+          composicaoTextil: dados.composicaoTextil ?? null,
+          imagemUrl: dados.imagemUrl ?? dados.variantes[0]?.imagemUrl ?? null,
+          variantes: {
+            create: dados.variantes.map((v) => ({
+              sku: v.sku,
+              cor: v.cor,
+              tamanho: v.tamanho,
+              quantidadeEstoque: v.quantidadeEstoque,
+              imagemUrl: v.imagemUrl ?? null,
+            })),
+          },
         },
-      },
-      include: {
-        variantes: true,
-      },
+        include: { variantes: true },
+      });
     });
-    return produto as ProdutoComVariantes;
+  }
+
+  findImagem(id: string): Promise<ImagemArmazenada | null> {
+    return prisma.imagemProduto.findUnique({
+      where: { id },
+      select: { mimeType: true, dados: true },
+    });
   }
 
   async findAll(): Promise<ProdutoComVariantes[]> {

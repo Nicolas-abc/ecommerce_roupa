@@ -2,6 +2,7 @@ import { AppError } from '../errors/appError.js';
 import type { VarianteProduto } from '../generated/prisma/client.js';
 import type {
   CriarProdutoDTO,
+  ImagemArmazenada,
   IProdutoRepository,
   NovaVarianteDTO,
   ProdutoComVariantes,
@@ -112,5 +113,9 @@ export class ProdutoServiceImpl implements IProdutoService {
     }
 
     await this.produtoRepository.delete(id);
+  }
+
+  buscarImagem(id: string): Promise<ImagemArmazenada | null> {
+    return this.produtoRepository.findImagem(id);
   }
 }

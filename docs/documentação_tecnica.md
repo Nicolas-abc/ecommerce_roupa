@@ -1,6 +1,6 @@
 # Documentação Técnica e Especificação de Requisitos (AV2)
 **Projeto:** Atelier Moda — Plataforma E-Commerce B2C de Vestuário
-**Repositório Oficial:** https://github.com/Nicolas-abc/ecomerce_roupa_AV2
+**Repositório Oficial:** https://github.com/Nicolas-abc/ecommerce_roupa
 
 ---
 
@@ -29,7 +29,7 @@ O sistema adota uma arquitetura **Cliente-Servidor (RESTful)** desacoplada em tr
 
 1. **Camada de Apresentação (`frontend/`):** Single Page Application (SPA) construída em **React 19 + TypeScript + Vite + Tailwind CSS 4**. O `App.tsx` reúne as telas, `hooks/` concentra estado e ações da interface, `pages/` contém telas completas e `components/` contém partes reutilizáveis. As chamadas HTTP ficam centralizadas em `src/services/api.ts` utilizando `fetch` nativo.
 2. **Camada de Aplicação e Domínio (`backend/`):** API RESTful em **Node.js + Express + TypeScript**, organizada em camadas (**Controller → Service → Repository**):
-   * **Controllers (`src/controller/`):** Recebem requisições HTTP, validam parâmetros e retornam códigos de status semânticos (`200`, `201`, `400`, `401`, `404`, `500`).
+   * **Controllers (`src/controller/`):** Recebem requisições HTTP, validam parâmetros e retornam códigos de status semânticos (`200`, `201`, `204`, `400`, `401`, `404`, `409`, `413`, `429`, `500`).
    * **Services (`src/services/`):** Aplicam as validações e regras de negócio de produtos e pedidos.
    * **Repositories (`src/repositories/`):** Isolam consultas e transações do Prisma por meio das interfaces `IProdutoRepository` e `IPedidoRepository`.
    * **Fluxos:** produtos usam `ProdutoController → ProdutoServiceImpl → ProdutoRepositoryImpl`; pedidos usam `PedidoController → PedidoServiceImpl → PedidoRepositoryImpl`.
@@ -87,7 +87,7 @@ O sistema adota uma arquitetura **Cliente-Servidor (RESTful)** desacoplada em tr
 * **Fluxo Principal:**
   1. O administrador acessa `/admin` e insere a chave de acesso administrativa.
   2. O frontend envia e-mail e senha para `POST /api/admin/login`. O backend compara esses dados com `ADMIN_USER` e `ADMIN_PASS` do arquivo de ambiente e retorna um token aleatório.
-  3. O frontend guarda esse token durante a sessão e envia o cabeçalho `x-admin-token` nas rotas protegidas. O backend mantém tokens ativos na memória; ao reiniciar, as sessões são encerradas. A configuração é adequada para a demonstração acadêmica.
+  3. O frontend guarda esse token durante a sessão e envia o cabeçalho `x-admin-token` nas rotas protegidas. O backend mantém tokens ativos na memória por até 8 horas; ao expirar ou ao reiniciar a API, as sessões são encerradas e o painel pede um novo login. A configuração é adequada para a demonstração acadêmica.
 
 ---
 
@@ -106,7 +106,7 @@ O sistema adota uma arquitetura **Cliente-Servidor (RESTful)** desacoplada em tr
 * **RN10 (Devolução):** A conclusão de uma solicitação só ocorre depois que o lojista registra o recebimento. Troca, vale e estorno são simulações; o estoque é ajustado na conclusão.
 * **RN11 (Postagem reversa):** Toda solicitação aceita gera um código de postagem reversa.
 * **RN12 (Notificações):** Com SMTP configurado, o sistema envia e-mails após pagamento aprovado, envio com rastreio, entrega, cancelamento e registro/recebimento/conclusão de troca ou devolução. As mensagens são disparadas em segundo plano; falhas ficam no log e não desfazem a operação do pedido. Pedido pendente não recebe confirmação, conforme o fluxo de pagamento escolhido para a demonstração.
-* **RN13 (Limite de tentativas):** Rotas públicas de pagamento, cancelamento, recebimento, troca, consulta de pedido e login administrativo têm limites de requisições por IP para reduzir tentativas automatizadas.
+* **RN13 (Limite de tentativas):** Rotas públicas de criação de pedido, estimativa de frete, pagamento, cancelamento, recebimento, troca, consulta de pedido e login administrativo têm limites de requisições por IP para reduzir tentativas automatizadas.
 * **RN14 (Isolamento de Rotas Administrativas):** Operações de escrita no catálogo, ajuste de estoque, envio, entrega, cancelamento administrativo e conclusão de solicitações exigem cabeçalho `x-admin-token` válido.
 * **RN15 (Proteção de Segredos e CORS):** Credenciais (`DATABASE_URL`, `ADMIN_USER`, `ADMIN_PASS`, `SMTP_PASS`) ficam em arquivos `.env` ignorados pelo Git e não devem ser incluídas em ZIPs compartilhados. A API restringe origens via política CORS.
 
@@ -146,7 +146,7 @@ Em caso de sucesso, a API retorna um token de sessão. As rotas administrativas 
 | `DELETE` | `/produtos/:id` | Administrador | Desativa produto. |
 | `PATCH` | `/pedidos/:id/enviar` | Administrador | Registra envio e código de rastreio. |
 | `PATCH` | `/pedidos/:id/entregar` | Administrador | Marca como entregue somente pedido enviado. |
-| `PATCH` | `/pedidos/:id/cancelar-admin` | Administrador | Cancela antes do envio e registra estorno simulado, quando aplicável. |
+| `POST` | `/pedidos/:id/cancelar-admin` | Administrador | Cancela antes do envio e registra estorno simulado, quando aplicável. |
 | `PATCH` | `/trocas/:id/recebida` | Administrador | Registra recebimento do item devolvido. |
 | `PATCH` | `/trocas/:id/concluir` | Administrador | Conclui a troca, vale ou estorno simulado e ajusta estoque. |
 

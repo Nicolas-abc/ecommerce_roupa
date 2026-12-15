@@ -23,6 +23,9 @@ const repository: IProdutoRepository = {
     throw new Error('updateEstoque não deve ser chamado neste teste');
   },
   async delete() {},
+  async findImagem() {
+    return null;
+  },
 };
 
 test('exige nome, categoria e preço válidos', async () => {

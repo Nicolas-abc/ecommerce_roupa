@@ -1,6 +1,7 @@
-import { readFile, unlink } from 'node:fs/promises';
+import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { AppError } from '../errors/appError.js';
+import { extensionsByMimeType } from '../middlewares/productImageUpload.js';
 import type { CriarProdutoDTO } from '../repositories/interfaces/IProdutoRepository.js';
 import type { IProdutoService } from '../services/interfaces/IProdutoService.js';
 
@@ -15,13 +16,7 @@ function isValidImageSignature(mimeType: string, data: Buffer): boolean {
     data.toString('ascii', 8, 12) === 'WEBP';
 }
 
-async function removeUploadedFile(filePath: string): Promise<void> {
-  try {
-    await unlink(filePath);
-  } catch (error) {
-    console.error('Não foi possível remover imagem de produto não salva:', error);
-  }
-}
+const IMAGEM_SALVA = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/;
 
 export class ProdutoController {
   constructor(private readonly produtoService: IProdutoService) {}
@@ -41,14 +36,16 @@ export class ProdutoController {
       }
 
       let imagemUrl = dadosRecebidos.imagemUrl;
+      let imagem: CriarProdutoDTO['imagem'];
       if (req.file) {
-        const imagem = await readFile(req.file.path);
-        if (!isValidImageSignature(req.file.mimetype, imagem)) {
+        if (!isValidImageSignature(req.file.mimetype, req.file.buffer)) {
           throw new AppError('O conteúdo do arquivo não corresponde a uma imagem JPG, PNG ou WEBP.', 400);
         }
+        const id = randomUUID();
+        imagem = { id, mimeType: req.file.mimetype, dados: req.file.buffer };
         const publicApiUrl = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`)
           .replace(/\/+$/, '');
-        imagemUrl = `${publicApiUrl}/uploads/${req.file.filename}`;
+        imagemUrl = `${publicApiUrl}/uploads/${id}${extensionsByMimeType[req.file.mimetype]}`;
       }
 
       const dadosProduto: CriarProdutoDTO = {
@@ -58,6 +55,7 @@ export class ProdutoController {
         categoria: dadosRecebidos.categoria,
         composicaoTextil: dadosRecebidos.composicaoTextil,
         imagemUrl,
+        ...(imagem ? { imagem } : {}),
         variantes: dadosRecebidos.variantes,
       };
       const resultado = await this.produtoService.salvarProduto(dadosProduto);
@@ -67,14 +65,29 @@ export class ProdutoController {
         alertas: resultado.alertasEstoqueBaixo,
       });
     } catch (error) {
-      if (req.file) {
-        await removeUploadedFile(req.file.path);
-      }
       if (error instanceof AppError) {
         return res.status(error.statusCode).json({ erro: error.message });
       }
       console.error('Erro inesperado ao criar produto:', error);
       return res.status(500).json({ erro: 'Erro interno do servidor.' });
+    }
+  };
+
+  servirImagem = async (req: Request, res: Response): Promise<Response | void> => {
+    try {
+      const arquivo = req.params.arquivo;
+      const encontrado = typeof arquivo === 'string' ? IMAGEM_SALVA.exec(arquivo) : null;
+      const imagem = encontrado?.[1] ? await this.produtoService.buscarImagem(encontrado[1]) : null;
+      if (!imagem) return res.status(404).json({ erro: 'Imagem não encontrada.' });
+      res.set({
+        'Content-Type': imagem.mimeType,
+        'Cache-Control': 'public, max-age=31536000, immutable',
+        'X-Content-Type-Options': 'nosniff',
+      });
+      return res.send(Buffer.from(imagem.dados));
+    } catch (error) {
+      console.error('Erro ao carregar imagem de produto:', error);
+      return res.status(500).json({ erro: 'Erro interno ao carregar imagem.' });
     }
   };
 
