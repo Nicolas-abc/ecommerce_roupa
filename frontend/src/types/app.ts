@@ -10,3 +10,5 @@ export interface ItemSacola {
 }
 
 export type Notificacao = { tipo: 'ok' | 'erro'; texto: string } | null;
+
+export type AbaAtiva = 'vitrine' | 'trocas' | 'admin';

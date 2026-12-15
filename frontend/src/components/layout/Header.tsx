@@ -1,0 +1,121 @@
+import type { Dispatch, SetStateAction } from 'react';
+import type { AbaAtiva, ItemSacola } from '../../types/app';
+
+interface HeaderProps {
+  abaAtiva: AbaAtiva;
+  setAbaAtiva: Dispatch<SetStateAction<AbaAtiva>>;
+  adminLogado: boolean;
+  setAcompanhamentoAberto: (aberto: boolean) => void;
+  setSacolaAberta: Dispatch<SetStateAction<boolean>>;
+  sacola: ItemSacola[];
+}
+
+/** Cabeçalho inteligente: vitrine pública ou sessão do lojista. */
+export function Header({ abaAtiva, setAbaAtiva, adminLogado, setAcompanhamentoAberto, setSacolaAberta, sacola }: HeaderProps) {
+  return (
+    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+        <div className="flex items-center gap-8">
+          <button
+            onClick={() => {
+              if (!adminLogado) window.history.pushState({}, '', '/');
+              setAbaAtiva('vitrine');
+            }}
+            className="text-xl tracking-[0.22em] font-semibold uppercase text-stone-950"
+          >
+            ATELIER MODA
+          </button>
+          <nav className="hidden md:flex items-center gap-6 text-sm">
+            <button
+              onClick={() => {
+                if (!adminLogado) window.history.pushState({}, '', '/');
+                setAbaAtiva('vitrine');
+              }}
+              className={`pb-1 border-b-2 transition ${
+                abaAtiva === 'vitrine'
+                  ? 'border-stone-900 font-medium text-stone-950'
+                  : 'border-transparent text-stone-500 hover:text-stone-900'
+              }`}
+            >
+              Coleção
+            </button>
+            <button
+              onClick={() => {
+                if (!adminLogado) window.history.pushState({}, '', '/');
+                setAbaAtiva('trocas');
+              }}
+              className={`pb-1 border-b-2 transition ${
+                abaAtiva === 'trocas'
+                  ? 'border-stone-900 font-medium text-stone-950'
+                  : 'border-transparent text-stone-500 hover:text-stone-900'
+              }`}
+            >
+              Trocas & Devoluções (7 Dias)
+            </button>
+            <button
+              type="button"
+              onClick={() => setAcompanhamentoAberto(true)}
+              className="pb-1 border-b-2 border-transparent text-stone-500 hover:text-stone-900 transition"
+            >
+              Acompanhar pedido
+            </button>
+
+            {adminLogado && (
+              <button
+                onClick={() => {
+                  window.history.pushState({}, '', '/admin');
+                  setAbaAtiva('admin');
+                }}
+                className={`pb-1 border-b-2 transition ${
+                  abaAtiva === 'admin'
+                    ? 'border-amber-700 font-semibold text-amber-800'
+                    : 'border-transparent text-amber-700 hover:text-amber-900'
+                }`}
+              >
+                ← Voltar ao Painel Lojista
+              </button>
+            )}
+          </nav>
+        </div>
+
+        <div className="flex items-center gap-3">
+          <div className="flex md:hidden gap-2 text-xs">
+            <button
+              onClick={() => setAbaAtiva('vitrine')}
+              className="px-2.5 py-1 rounded bg-stone-100"
+            >
+              Loja
+            </button>
+            <button
+              onClick={() => setAbaAtiva('trocas')}
+              className="px-2.5 py-1 rounded bg-stone-100"
+            >
+              Trocas
+            </button>
+            <button
+              type="button"
+              onClick={() => setAcompanhamentoAberto(true)}
+              className="px-2.5 py-1 rounded bg-stone-100"
+            >
+              Pedido
+            </button>
+            {adminLogado && (
+              <button
+                onClick={() => setAbaAtiva('admin')}
+                className="px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-medium"
+              >
+                Painel
+              </button>
+            )}
+          </div>
+          <button
+            onClick={() => setSacolaAberta(true)}
+            className="px-4 py-2 rounded-full bg-stone-900 text-white text-xs uppercase tracking-wider font-medium hover:bg-stone-800 transition"
+          >
+            Sacola ({sacola.reduce((s, i) => s + i.quantidade, 0)})
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
