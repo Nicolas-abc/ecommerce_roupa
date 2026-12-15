@@ -1,0 +1,366 @@
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { api, type Pedido, type Produto, type VarianteProduto } from '../services/api';
+import type { ItemSacola } from '../types/app';
+
+interface UseStorefrontOptions {
+  produtos: Produto[];
+  avisar: (tipo: 'ok' | 'erro', texto: string) => void;
+  carregarDados: () => Promise<void>;
+}
+
+type RespostaViaCep = {
+  logradouro?: string;
+  bairro?: string;
+  localidade?: string;
+  uf?: string;
+  erro?: boolean | string;
+};
+
+export function useStorefront({ produtos, avisar, carregarDados }: UseStorefrontOptions) {
+  const [categoriaFiltro, setCategoriaFiltro] = useState('Todas');
+  const [busca, setBusca] = useState('');
+  const [selecaoCard, setSelecaoCard] = useState<
+    Record<number, { cor?: string; tamanho?: string }>
+  >({});
+  const [produtoModal, setProdutoModal] = useState<Produto | null>(null);
+  const [sacolaAberta, setSacolaAberta] = useState(false);
+  const [sacola, setSacola] = useState<ItemSacola[]>([]);
+  const [checkoutAberto, setCheckoutAberto] = useState(false);
+  const [clienteNome, setClienteNome] = useState('');
+  const [clienteEmail, setClienteEmail] = useState('');
+  const [clienteCpf, setClienteCpf] = useState('');
+  const [enderecoEntrega, setEnderecoEntrega] = useState({
+    cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', estado: '',
+  });
+  const [buscandoCep, setBuscandoCep] = useState(false);
+  const [mensagemCep, setMensagemCep] = useState('');
+  const [metodoPagamento, setMetodoPagamento] = useState('PIX');
+  const [freteCotadoCentavos, setFreteCotadoCentavos] = useState<number | null>(null);
+  const [chaveCotacaoFrete, setChaveCotacaoFrete] = useState<string | null>(null);
+  const [buscandoFrete, setBuscandoFrete] = useState(false);
+  const [erroFrete, setErroFrete] = useState('');
+  const [processandoPedido, setProcessandoPedido] = useState(false);
+  const [pedidoParaPagamento, setPedidoParaPagamento] = useState<Pedido | null>(null);
+  const [revisandoPedido, setRevisandoPedido] = useState(false);
+  const [erroPagamento, setErroPagamento] = useState('');
+  const [confirmandoPagamento, setConfirmandoPagamento] = useState(false);
+
+  useEffect(() => {
+    const cep = enderecoEntrega.cep.replace(/\D/g, '');
+    if (cep.length !== 8) {
+      setBuscandoCep(false);
+      setMensagemCep('');
+      return;
+    }
+
+    const controller = new AbortController();
+    const temporizador = window.setTimeout(async () => {
+      setBuscandoCep(true);
+      setMensagemCep('Consultando o CEP...');
+      try {
+        const resposta = await fetch(`https://viacep.com.br/ws/${cep}/json/`, {
+          signal: controller.signal,
+        });
+        if (!resposta.ok) throw new Error('Não foi possível consultar o CEP agora.');
+
+        const dados = (await resposta.json()) as RespostaViaCep;
+        if (dados.erro) throw new Error('CEP não encontrado. Você pode preencher o endereço manualmente.');
+
+        setEnderecoEntrega((atual) => {
+          if (atual.cep.replace(/\D/g, '') !== cep) return atual;
+          return {
+            ...atual,
+            logradouro: atual.logradouro || dados.logradouro || '',
+            bairro: atual.bairro || dados.bairro || '',
+            cidade: atual.cidade || dados.localidade || '',
+            estado: atual.estado || dados.uf || '',
+          };
+        });
+        setMensagemCep('Endereço encontrado. Confira e complete os campos vazios, incluindo o número.');
+      } catch (erro: unknown) {
+        if (controller.signal.aborted) return;
+        setMensagemCep(
+          erro instanceof Error && erro.message.includes('CEP não encontrado')
+            ? erro.message
+            : 'Não foi possível consultar o CEP agora. Preencha ou confira o endereço manualmente.'
+        );
+      } finally {
+        if (!controller.signal.aborted) setBuscandoCep(false);
+      }
+    }, 700);
+
+    return () => {
+      window.clearTimeout(temporizador);
+      controller.abort();
+    };
+  }, [enderecoEntrega.cep]);
+
+  const categorias = useMemo(
+    () => ['Todas', ...new Set(produtos.map((produto) => produto.categoria))],
+    [produtos]
+  );
+
+  const produtosFiltrados = useMemo(() => {
+    const termo = busca.toLowerCase().trim();
+    return produtos.filter((produto) => {
+      const correspondeCategoria =
+        categoriaFiltro === 'Todas' || produto.categoria === categoriaFiltro;
+      const correspondeBusca =
+        !termo ||
+        produto.nome.toLowerCase().includes(termo) ||
+        (produto.composicaoTextil || '').toLowerCase().includes(termo) ||
+        produto.categoria.toLowerCase().includes(termo);
+      return correspondeCategoria && correspondeBusca;
+    });
+  }, [produtos, categoriaFiltro, busca]);
+
+  const obterVarianteAtiva = (produto: Produto): VarianteProduto | undefined => {
+    const selecao = selecaoCard[produto.id] || {};
+    const cor = selecao.cor || produto.variantes[0]?.cor;
+    const tamanho =
+      selecao.tamanho ||
+      produto.variantes.find((variante) => variante.cor === cor && variante.quantidadeEstoque > 0)
+        ?.tamanho ||
+      produto.variantes.find((variante) => variante.cor === cor)?.tamanho;
+
+    return (
+      produto.variantes.find((variante) => variante.cor === cor && variante.tamanho === tamanho) ||
+      produto.variantes[0]
+    );
+  };
+
+  const adicionarNaSacola = (produto: Produto) => {
+    const variante = obterVarianteAtiva(produto);
+    if (!variante || variante.quantidadeEstoque <= 0) {
+      avisar('erro', 'Esta combinação de cor e tamanho está esgotada.');
+      return;
+    }
+
+    setSacola((atual) => {
+      const indice = atual.findIndex((item) => item.variante.sku === variante.sku);
+      if (indice >= 0) {
+        const itemAtual = atual[indice];
+        if (itemAtual.quantidade + 1 > variante.quantidadeEstoque) {
+          avisar('erro', `Limite máximo de estoque atingido (${variante.quantidadeEstoque} un.).`);
+          return atual;
+        }
+        const copia = [...atual];
+        copia[indice] = { ...itemAtual, quantidade: itemAtual.quantidade + 1 };
+        return copia;
+      }
+
+      return [
+        ...atual,
+        {
+          produtoId: produto.id,
+          nomeProduto: produto.nome,
+          precoUnitario: Number(produto.precoBase),
+          variante,
+          quantidade: 1,
+          imagemCapa: variante.imagemUrl || produto.imagemUrl,
+        },
+      ];
+    });
+    setProdutoModal(null);
+    setSacolaAberta(true);
+  };
+
+  const alterarQtdSacola = (sku: string, delta: number) => {
+    setSacola((atual) =>
+      atual
+        .map((item) => {
+          if (item.variante.sku !== sku) return item;
+          const quantidade = item.quantidade + delta;
+          if (quantidade > item.variante.quantidadeEstoque) {
+            avisar('erro', `Estoque máximo disponível: ${item.variante.quantidadeEstoque} un.`);
+            return item;
+          }
+          return { ...item, quantidade };
+        })
+        .filter((item) => item.quantidade > 0)
+    );
+  };
+
+  const subtotalSacola = sacola.reduce(
+    (total, item) => total + item.precoUnitario * item.quantidade,
+    0
+  );
+  const subtotalCentavos = Math.round(subtotalSacola * 100);
+  const chaveAtualFrete = `${enderecoEntrega.estado}|${subtotalCentavos}`;
+  const freteDisponivel = chaveCotacaoFrete === chaveAtualFrete && freteCotadoCentavos !== null;
+  const freteSacola = freteDisponivel ? (freteCotadoCentavos ?? 0) / 100 : 0;
+  const totalSacola = subtotalSacola + freteSacola;
+
+  useEffect(() => {
+    const estado = enderecoEntrega.estado.trim().toUpperCase();
+    if (!/^[A-Z]{2}$/.test(estado) || subtotalCentavos <= 0) {
+      setFreteCotadoCentavos(null);
+      setChaveCotacaoFrete(null);
+      setBuscandoFrete(false);
+      setErroFrete('');
+      return;
+    }
+
+    let consultaAtiva = true;
+    const chave = `${estado}|${subtotalCentavos}`;
+    setFreteCotadoCentavos(null);
+    setChaveCotacaoFrete(null);
+    setBuscandoFrete(true);
+    setErroFrete('');
+    const temporizador = window.setTimeout(async () => {
+      try {
+        const freteCentavos = await api.estimarFrete(estado, subtotalCentavos);
+        if (!consultaAtiva) return;
+        setFreteCotadoCentavos(freteCentavos);
+        setChaveCotacaoFrete(chave);
+      } catch (erro: unknown) {
+        if (!consultaAtiva) return;
+        setErroFrete(erro instanceof Error ? erro.message : 'Não foi possível estimar o frete.');
+      } finally {
+        if (consultaAtiva) setBuscandoFrete(false);
+      }
+    }, 250);
+
+    return () => {
+      consultaAtiva = false;
+      window.clearTimeout(temporizador);
+    };
+  }, [enderecoEntrega.estado, subtotalCentavos]);
+
+  const finalizarCompra = async (evento: FormEvent<HTMLFormElement>) => {
+    evento.preventDefault();
+    if (sacola.length === 0) return;
+    if (!freteDisponivel) {
+      avisar('erro', erroFrete || 'Aguarde a cotação do frete antes de revisar o pedido.');
+      return;
+    }
+    setRevisandoPedido(true);
+  };
+
+  const criarPedidoParaPagamento = async () => {
+    if (sacola.length === 0) return;
+    try {
+      setProcessandoPedido(true);
+      const pedido = await api.criarPedido({
+        clienteNome,
+        clienteEmail,
+        clienteCpf,
+        metodoPagamento,
+        enderecoEntrega,
+        itens: sacola.map((item) => ({
+          varianteSku: item.variante.sku,
+          quantidade: item.quantidade,
+        })),
+      });
+      setPedidoParaPagamento(pedido);
+      setErroPagamento('');
+      avisar('ok', `Pedido #${pedido.id} criado. Agora confirme o pagamento simulado.`);
+    } catch (erro: unknown) {
+      avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível concluir o pedido.');
+    } finally {
+      setProcessandoPedido(false);
+    }
+  };
+
+  const editarDadosCheckout = () => setRevisandoPedido(false);
+
+  const cancelarPedidoPendente = async () => {
+    if (!pedidoParaPagamento) return;
+    try {
+      setProcessandoPedido(true);
+      await api.cancelarPedidoCliente(pedidoParaPagamento.id, clienteEmail);
+      setPedidoParaPagamento(null);
+      setErroPagamento('');
+      setRevisandoPedido(false);
+      avisar('ok', 'Pedido pendente cancelado. Você pode revisar e corrigir os dados antes de tentar novamente.');
+    } catch (erro: unknown) {
+      avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível cancelar o pedido.');
+    } finally {
+      setProcessandoPedido(false);
+    }
+  };
+
+  const confirmarPagamentoSimulado = async () => {
+    if (!pedidoParaPagamento) return;
+
+    try {
+      setConfirmandoPagamento(true);
+      const pedidoPago = await api.confirmarPagamentoSimulado(
+        pedidoParaPagamento.id,
+        clienteEmail
+      );
+      setSacola([]);
+      setPedidoParaPagamento(null);
+      setErroPagamento('');
+      setRevisandoPedido(false);
+      setCheckoutAberto(false);
+      setSacolaAberta(false);
+      setClienteNome('');
+      setClienteEmail('');
+      setClienteCpf('');
+      setEnderecoEntrega({ cep: '', logradouro: '', numero: '', complemento: '', bairro: '', cidade: '', estado: '' });
+      await carregarDados();
+      avisar(
+        'ok',
+        `Pedido #${pedidoPago.id} confirmado na simulação acadêmica. Nenhum pagamento real foi processado.`
+      );
+    } catch (erro: unknown) {
+      const mensagem = erro instanceof Error ? erro.message : 'Não foi possível confirmar o pagamento.';
+      setErroPagamento(mensagem.toLowerCase().includes('estoque')
+        ? `${mensagem} O pedido continua pendente e o estoque não foi alterado. Cancele o pedido para voltar, revisar os dados ou remover o item sem estoque.`
+        : mensagem);
+      avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível confirmar o pagamento.');
+    } finally {
+      setConfirmandoPagamento(false);
+    }
+  };
+
+  return {
+    categoriaFiltro,
+    setCategoriaFiltro,
+    busca,
+    setBusca,
+    categorias,
+    produtosFiltrados,
+    obterVarianteAtiva,
+    selecaoCard,
+    setSelecaoCard,
+    produtoModal,
+    setProdutoModal,
+    sacolaAberta,
+    setSacolaAberta,
+    sacola,
+    checkoutAberto,
+    setCheckoutAberto,
+    clienteNome,
+    setClienteNome,
+    clienteEmail,
+    setClienteEmail,
+    clienteCpf,
+    setClienteCpf,
+    enderecoEntrega,
+    setEnderecoEntrega,
+    buscandoCep,
+    mensagemCep,
+    metodoPagamento,
+    setMetodoPagamento,
+    freteDisponivel,
+    buscandoFrete,
+    erroFrete,
+    processandoPedido,
+    pedidoParaPagamento,
+    revisandoPedido,
+    erroPagamento,
+    confirmandoPagamento,
+    adicionarNaSacola,
+    alterarQtdSacola,
+    subtotalSacola,
+    freteSacola,
+    totalSacola,
+    finalizarCompra,
+    editarDadosCheckout,
+    criarPedidoParaPagamento,
+    cancelarPedidoPendente,
+    confirmarPagamentoSimulado,
+  };
+}

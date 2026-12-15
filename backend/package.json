@@ -1,0 +1,40 @@
+{
+  "name": "backend",
+  "type": "module",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "node --import tsx src/middlewares/adminSession.test.ts && node --import tsx src/controller/PedidoController.test.ts && node --import tsx src/services/ProdutoServiceImpl.test.ts && node --import tsx src/services/PedidoServiceImpl.test.ts && node --import tsx src/services/email/pedidoCriadoTemplate.test.ts && node --import tsx src/services/email/pedidoEnviadoTemplate.test.ts && node --import tsx src/services/email/atualizacaoPedidoTemplate.test.ts && node --import tsx src/services/email/EmailPedidoSender.test.ts && node --import tsx src/services/frete.test.ts && node --import tsx src/utils/cpf.test.ts",
+    "build": "node node_modules/typescript/bin/tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "migrate:deploy": "node node_modules/prisma/build/index.js migrate deploy",
+    "postinstall": "node node_modules/prisma/build/index.js skills sync || exit 0",
+    "dev": "node node_modules/tsx/dist/cli.mjs watch src/server.ts"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "@prisma/adapter-pg": "^7.10.1",
+    "@prisma/client": "^7.10.1",
+    "cors": "^2.8.6",
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "express-rate-limit": "^8.7.6",
+    "multer": "^2.5.0",
+    "nodemailer": "^10.6.7",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.6",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^26.6.6",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pg": "^8.23.1",
+    "prisma": "^7.10.1",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}

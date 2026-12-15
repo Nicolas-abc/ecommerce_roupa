@@ -1,0 +1,9 @@
+ALTER TABLE "Pedido"
+ADD COLUMN "valorFrete" DECIMAL(10,2) NOT NULL DEFAULT 0,
+ADD COLUMN "enderecoCep" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "enderecoLogradouro" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "enderecoNumero" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "enderecoComplemento" TEXT,
+ADD COLUMN "enderecoBairro" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "enderecoCidade" TEXT NOT NULL DEFAULT '',
+ADD COLUMN "enderecoEstado" TEXT NOT NULL DEFAULT '';

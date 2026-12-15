@@ -1,0 +1,9 @@
+ALTER TABLE "Pedido"
+ADD COLUMN "pagoEm" TIMESTAMP(3);
+
+UPDATE "Pedido"
+SET "pagoEm" = "criadoEm"
+WHERE "status" IN ('PAGO', 'ENTREGUE', 'TROCA_SOLICITADA');
+
+ALTER TABLE "Pedido"
+ALTER COLUMN "status" SET DEFAULT 'PENDENTE_PAGAMENTO';

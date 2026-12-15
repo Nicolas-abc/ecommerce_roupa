@@ -1,0 +1,65 @@
+import type {
+  ItemPedido,
+  Pedido,
+  SolicitacaoTroca,
+} from '../../generated/prisma/client.js';
+
+export type PedidoComDetalhes = Pedido & {
+  itens: ItemPedido[];
+  solicitacoesTroca: SolicitacaoTroca[];
+};
+
+export type ItemPedidoDTO = {
+  varianteSku: string;
+  quantidade: number;
+};
+
+export type CriarPedidoDTO = {
+  clienteNome: string;
+  clienteEmail: string;
+  clienteCpf: string;
+  metodoPagamento: 'PIX' | 'CARTAO_CREDITO' | 'BOLETO';
+  enderecoEntrega: {
+    cep: string;
+    logradouro: string;
+    numero: string;
+    complemento?: string;
+    bairro: string;
+    cidade: string;
+    estado: string;
+  };
+  itens: ItemPedidoDTO[];
+};
+
+export type NovaSolicitacaoTrocaDTO = {
+  pedidoId: number;
+  entregueEm: Date;
+  motivo: string;
+  acaoDesejada: 'TROCA_TAMANHO' | 'VALE_COMPRAS' | 'ARREPENDIMENTO_REEMBOLSO';
+  itemPedidoId?: number;
+  quantidade?: number;
+  varianteDesejadaSku?: string;
+  codigoPostagem: string;
+};
+
+export type ResultadoEntrega =
+  | { tipo: 'entregue'; pedido: PedidoComDetalhes }
+  | { tipo: 'nao_encontrado' }
+  | { tipo: 'ja_entregue' }
+  | { tipo: 'estado_invalido' };
+
+export interface IPedidoRepository {
+  listar(): Promise<PedidoComDetalhes[]>;
+  buscarPorId(id: number): Promise<Pedido | null>;
+  buscarParaAcompanhamento(id: number): Promise<PedidoComDetalhes | null>;
+  criar(dados: CriarPedidoDTO): Promise<PedidoComDetalhes>;
+  confirmarPagamentoSimulado(id: number): Promise<PedidoComDetalhes>;
+  cancelarPedido(id: number, somentePendente?: boolean): Promise<PedidoComDetalhes>;
+  expirarPedidosPendentes(agora?: Date): Promise<PedidoComDetalhes[]>;
+  marcarEntregue(id: number): Promise<ResultadoEntrega>;
+  marcarEnviado(id: number, codigoRastreio: string): Promise<PedidoComDetalhes>;
+  confirmarRecebimento(id: number): Promise<PedidoComDetalhes>;
+  criarSolicitacaoTroca(dados: NovaSolicitacaoTrocaDTO): Promise<SolicitacaoTroca | null>;
+  marcarSolicitacaoRecebida(id: number): Promise<SolicitacaoTroca>;
+  concluirSolicitacao(id: number): Promise<SolicitacaoTroca>;
+}
