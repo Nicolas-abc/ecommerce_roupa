@@ -1,4 +1,4 @@
-# Publicação gratuita (Vercel + Render + Neon + Mailtrap)
+# Publicação gratuita (Vercel + Render + Neon + Brevo)
 
 Este guia publica o Atelier Moda em serviços gratuitos para apresentação:
 
@@ -7,16 +7,16 @@ Este guia publica o Atelier Moda em serviços gratuitos para apresentação:
 | Loja e painel | Vercel | `https://ateliermoda.me` |
 | API | Render (Web Service, plano Free) | `https://api.ateliermoda.me` |
 | Banco PostgreSQL | Neon (plano Free) | — |
-| E-mails de teste | Mailtrap Email Sandbox | caixa de entrada no site do Mailtrap |
+| E-mails reais | Brevo (API HTTP, plano Free) | chegam na caixa do cliente |
 
 Faça os passos na ordem: cada serviço precisa do endereço do anterior.
 
 ## Limitações do plano gratuito
 
 - **A API "dorme"** após 15 minutos sem acesso. O primeiro acesso depois disso leva cerca de 1 minuto. **Abra a loja alguns minutos antes de apresentar.**
-- **O Render grátis bloqueia as portas de e-mail 25, 465 e 587.** Por isso o envio usa o Mailtrap na porta **2525**. O Mailpit funciona apenas no ambiente local com Docker.
+- **O Render grátis bloqueia as portas de e-mail 25, 465 e 587.** Por isso, em produção, o envio usa a **API HTTP do Brevo** (porta 443). O Mailpit funciona apenas no ambiente local com Docker.
 - **O disco da API é temporário.** As imagens de produtos ficam no banco de dados (tabela `ImagemProduto`), então não se perdem.
-- **O Mailtrap gratuito** tem cota mensal pequena de e-mails de teste e guarda poucas mensagens por caixa. É suficiente para uma demonstração.
+- **O Brevo gratuito** envia até 300 e-mails por dia. Remetentes de Gmail/Hotmail sem domínio próprio podem cair no spam: confira a pasta de spam na demonstração.
 
 ## 1. Banco de dados — Neon
 
@@ -26,10 +26,11 @@ A connection string está no `.env` da raiz, na variável **`DATABASE_URL_UNPOOL
 
 Para configurar em outra máquina: instale a CLI (`npm i -g neon`), rode `neon login` e depois `neon init -y --agent claude-code --org-id org-rough-waterfall-36645436 --project-id purple-dust-38314764 --no-config`.
 
-## 2. E-mails — Mailtrap Email Sandbox
+## 2. E-mails — Brevo
 
-1. Crie uma conta em https://mailtrap.io e abra **Email Testing → Sandboxes**.
-2. Na caixa criada, abra **Integration → SMTP** e anote o usuário e a senha.
+1. Crie uma conta gratuita em https://www.brevo.com.
+2. Em **Senders, Domains & Dedicated IPs → Senders**, adicione o e-mail que vai aparecer como remetente (pode ser o seu Gmail) e confirme pelo link que o Brevo envia para ele.
+3. Em **SMTP & API → API Keys**, gere uma chave (começa com `xkeysib-`). Ela aparece só uma vez: copie direto para o Render, sem colar em mensagens.
 
 ## 3. API — Render
 
@@ -43,17 +44,14 @@ Para configurar em outra máquina: instale a CLI (`npm i -g neon`), rode `neon l
 
 | Variável | Valor |
 | --- | --- |
-| `DATABASE_URL` | valor de `DATABASE_URL_UNPOOLED` do `.env` da raiz (passo 1) |
+| `DATABASE_URL` | valor de `DATABASE_URL_UNPOOLED` do `.env` da raiz (passo 1), trocando `sslmode=require` por `sslmode=verify-full` |
 | `ADMIN_USER` | e-mail de login do painel |
 | `ADMIN_PASS` | **senha forte** — o painel estará na internet |
 | `CORS_ORIGINS` | por enquanto `http://localhost:5173` (ajustado no passo 5) |
 | `PUBLIC_API_URL` | endereço do Render, ex.: `https://atelier-moda-api.onrender.com` |
 | `TRUST_PROXY` | `1` |
-| `SMTP_HOST` | `sandbox.smtp.mailtrap.io` |
-| `SMTP_PORT` | `2525` |
-| `SMTP_SECURE` | `false` |
-| `SMTP_USER` / `SMTP_PASS` | usuário e senha do Mailtrap (passo 2) |
-| `EMAIL_FROM` | `Atelier Moda <loja@ateliermoda.me>` |
+| `BREVO_API_KEY` | chave de API do Brevo (passo 2) |
+| `EMAIL_FROM` | `Atelier Moda <seu-remetente-verificado@gmail.com>` |
 
 Não cadastre `PORT`: o Render define sozinho.
 
@@ -93,5 +91,5 @@ Imagens cadastradas antes da troca continuam usando o endereço `onrender.com`, 
 
 - [ ] Abrir a loja alguns minutos antes, para a API acordar.
 - [ ] Entrar no painel `/admin` e cadastrar os produtos com foto.
-- [ ] Fazer uma compra completa e conferir os e-mails na caixa do Mailtrap.
-- [ ] Deixar abertas as abas da loja, do painel e do Mailtrap.
+- [ ] Fazer uma compra completa com o seu e-mail e conferir as mensagens (inclusive no spam).
+- [ ] Deixar abertas as abas da loja, do painel e da sua caixa de e-mail.

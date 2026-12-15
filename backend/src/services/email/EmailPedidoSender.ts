@@ -11,8 +11,35 @@ export interface IEmailPedidoSender {
   enviarAtualizacao(dados: AtualizacaoPedidoEmail): Promise<void>;
 }
 
+interface EmailMontado {
+  destinatario: string;
+  assunto: string;
+  texto: string;
+  html: string;
+}
+
+/** Separa "Nome <email@dominio>" em nome e e-mail; aceita também só o e-mail. */
+export function extrairRemetente(valor: string): { nome?: string; email: string } | null {
+  const texto = valor.trim();
+  const comNome = /^(.*?)\s*<([^<>\s]+@[^<>\s]+\.[^<>\s]+)>$/.exec(texto);
+  if (comNome?.[2]) {
+    const nome = comNome[1]?.trim().replace(/^"|"$/g, '');
+    return nome ? { nome, email: comNome[2] } : { email: comNome[2] };
+  }
+  return /^[^<>\s]+@[^<>\s]+\.[^<>\s]+$/.test(texto) ? { email: texto } : null;
+}
+
+const BREVO_API_URL = 'https://api.brevo.com/v3/smtp/email';
+
+/**
+ * Envia por SMTP (Mailpit, Gmail etc.) ou, quando BREVO_API_KEY está definida, pela API HTTP do Brevo.
+ * A API usa HTTPS (porta 443), que funciona em hospedagens que bloqueiam as portas de SMTP, como o Render grátis.
+ */
 export class SmtpEmailPedidoSender implements IEmailPedidoSender {
   estaConfigurado(): boolean {
+    if (process.env.BREVO_API_KEY?.trim()) {
+      return extrairRemetente(process.env.EMAIL_FROM ?? '') !== null;
+    }
     const possuiUsuario = Boolean(process.env.SMTP_USER?.trim());
     const possuiSenha = Boolean(process.env.SMTP_PASS?.trim());
     return Boolean(
@@ -71,7 +98,12 @@ export class SmtpEmailPedidoSender implements IEmailPedidoSender {
     await this.enviarEmail(criarEmailAtualizacaoPedido(dados));
   }
 
-  private async enviarEmail(email: { destinatario: string; assunto: string; texto: string; html: string }): Promise<void> {
+  private async enviarEmail(email: EmailMontado): Promise<void> {
+    const brevoApiKey = process.env.BREVO_API_KEY?.trim();
+    if (brevoApiKey) {
+      await this.enviarPorBrevo(email, brevoApiKey);
+      return;
+    }
     const smtpHost = process.env.SMTP_HOST?.trim();
     const smtpPort = Number(process.env.SMTP_PORT);
     const smtpUser = process.env.SMTP_USER?.trim();
@@ -102,5 +134,27 @@ export class SmtpEmailPedidoSender implements IEmailPedidoSender {
       text: email.texto,
       html: email.html,
     });
+  }
+
+  private async enviarPorBrevo(email: EmailMontado, apiKey: string): Promise<void> {
+    const remetente = extrairRemetente(process.env.EMAIL_FROM ?? '');
+    if (!remetente) throw new Error('EMAIL_FROM inválido. Use "Nome <email@dominio>" ou só o e-mail.');
+
+    const resposta = await fetch(BREVO_API_URL, {
+      method: 'POST',
+      headers: { 'api-key': apiKey, 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({
+        sender: remetente.nome ? { name: remetente.nome, email: remetente.email } : { email: remetente.email },
+        to: [{ email: email.destinatario }],
+        subject: email.assunto,
+        htmlContent: email.html,
+        textContent: email.texto,
+      }),
+      signal: AbortSignal.timeout(15_000),
+    });
+    if (!resposta.ok) {
+      const corpo = await resposta.json().catch(() => ({})) as { code?: string; message?: string };
+      throw new Error(`Brevo recusou o envio (HTTP ${resposta.status}${corpo.code ? `, ${corpo.code}` : ''}): ${corpo.message ?? 'sem detalhes'}`);
+    }
   }
 }
