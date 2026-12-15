@@ -1,5 +1,5 @@
 import type { NextFunction, Request, Response } from 'express';
-import { hasActiveAdminSession } from './adminSession.js';
+import { hasActiveAdminSession } from '../auth/adminSession.js';
 
 export function adminAuth(req: Request, res: Response, next: NextFunction) {
   const tokenRecebido = req.headers['x-admin-token'];
