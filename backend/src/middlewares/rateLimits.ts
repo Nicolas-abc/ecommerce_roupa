@@ -6,10 +6,12 @@ const opcoesComuns = {
   message: { error: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.' },
 };
 
+// Pagamento simulado, cancelamento, confirmação de recebimento e trocas (contador compartilhado).
+// O limite considera várias pessoas na mesma rede (ex.: Wi-Fi da faculdade) usando a loja ao mesmo tempo.
 export const limitarAcoesPublicas = rateLimit({
   ...opcoesComuns,
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 50,
 });
 
 export const limitarConsultaPedidos = rateLimit({
@@ -19,17 +21,19 @@ export const limitarConsultaPedidos = rateLimit({
   limit: 120,
 });
 
+// Só as tentativas erradas contam: entrar e sair do painel várias vezes não bloqueia o lojista.
 export const limitarLoginAdmin = rateLimit({
   ...opcoesComuns,
   windowMs: 15 * 60 * 1000,
-  limit: 5,
+  limit: 10,
+  skipSuccessfulRequests: true,
 });
 
 // Cada pedido reserva estoque por 30 minutos; o limite impede reservar o catálogo inteiro com e-mails falsos.
 export const limitarCriacaoPedidos = rateLimit({
   ...opcoesComuns,
   windowMs: 15 * 60 * 1000,
-  limit: 10,
+  limit: 30,
 });
 
 // O checkout recalcula o frete quando a UF ou a sacola mudam.
