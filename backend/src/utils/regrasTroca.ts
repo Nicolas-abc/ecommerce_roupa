@@ -49,7 +49,7 @@ export function validarSolicitacaoTroca(dados: unknown): SolicitacaoTrocaValidad
     throw new AppError('Informe quantas unidades deseja devolver.', 400);
   }
   if (acaoDesejada === 'TROCA_TAMANHO' && (typeof varianteDesejadaSku !== 'string' || !varianteDesejadaSku.trim())) {
-    throw new AppError('Selecione a cor e o tamanho desejados para a troca.', 400);
+    throw new AppError('Selecione o produto, a cor e o tamanho desejados para a troca.', 400);
   }
   if (!emailValido(clienteEmail)) {
     throw new AppError('Informe um e-mail válido usado na compra.', 400);
@@ -98,6 +98,24 @@ export function verificarPrazoPosVenda(
   return pedido.entregueEm;
 }
 
+/** Converte um valor em reais (número, string ou Decimal) para centavos inteiros. */
+function paraCentavos(valor: { toString(): string } | number | string): number {
+  return Math.round(Number(valor.toString()) * 100);
+}
+
+/**
+ * A troca pode ser por qualquer produto ativo da loja, desde que tenha o mesmo valor
+ * unitário pago pelo item devolvido (comparação em centavos, sem diferença a pagar ou devolver).
+ */
+export function trocaTemMesmoValor(
+  precoPagoUnitario: { toString(): string } | number | string,
+  precoProdutoDesejado: { toString(): string } | number | string
+): boolean {
+  const pago = paraCentavos(precoPagoUnitario);
+  const desejado = paraCentavos(precoProdutoDesejado);
+  return Number.isSafeInteger(pago) && pago > 0 && pago === desejado;
+}
+
 export function tituloSolicitacaoRegistrada(acaoDesejada: AcaoTroca): string {
   return acaoDesejada === 'ARREPENDIMENTO_REEMBOLSO'
     ? 'Solicitação de devolução registrada'
@@ -113,7 +131,7 @@ export function mensagemConclusaoSolicitacao(
   const detalhes = [`Protocolo de postagem: ${solicitacao.codigoPostagem}`];
   if (solicitacao.acaoDesejada === 'TROCA_TAMANHO') {
     if (solicitacao.varianteDesejadaSku) detalhes.push(`Variante enviada: ${solicitacao.varianteDesejadaSku}`);
-    return { titulo: 'Troca concluída', mensagem: 'A loja concluiu a troca da variante solicitada.', detalhes };
+    return { titulo: 'Troca concluída', mensagem: 'A loja concluiu a troca pelo produto solicitado.', detalhes };
   }
   if (solicitacao.acaoDesejada === 'VALE_COMPRAS') {
     if (solicitacao.codigoVale) detalhes.push(`Código do vale: ${solicitacao.codigoVale}`);

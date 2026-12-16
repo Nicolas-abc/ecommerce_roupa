@@ -1,5 +1,6 @@
 import type { Dispatch, FormEventHandler, SetStateAction } from 'react';
-import type { PedidoAcompanhamento, Produto } from '../services/api';
+import type { PedidoAcompanhamento } from '../services/api';
+import type { OpcaoTroca } from '../hooks/useExchangePortal';
 import { obterRotuloStatusPedido } from '../utils/orderStatus';
 
 interface ExchangePortalProps {
@@ -23,7 +24,7 @@ interface ExchangePortalProps {
   setQuantidadeDevolvida: Dispatch<SetStateAction<number>>;
   varianteDesejadaSku: string;
   setVarianteDesejadaSku: Dispatch<SetStateAction<string>>;
-  produtoSelecionado: Produto | undefined;
+  opcoesTroca: OpcaoTroca[];
 }
 
 export function ExchangePortal(props: ExchangePortalProps) {
@@ -32,10 +33,9 @@ export function ExchangePortal(props: ExchangePortalProps) {
     trocaEmail, setTrocaEmail, trocaAcao, setTrocaAcao, trocaMotivo,
     setTrocaMotivo, protocoloTroca, pedidoTroca, buscarPedidoParaPosVenda,
     buscandoPedidoTroca, itemPedidoId, setItemPedidoId, quantidadeDevolvida, setQuantidadeDevolvida, varianteDesejadaSku,
-    setVarianteDesejadaSku, produtoSelecionado,
+    setVarianteDesejadaSku, opcoesTroca,
   } = props;
   const opcaoArrependimento = trocaAcao === 'ARREPENDIMENTO_REEMBOLSO';
-  const itemSelecionado = pedidoTroca?.itens.find((item) => item.id === itemPedidoId);
 
   return <>
     {abaAtiva === 'trocas' && (
@@ -47,7 +47,7 @@ export function ExchangePortal(props: ExchangePortalProps) {
             <strong>Arrependimento (Art. 49):</strong> em compra online, solicite a devolução integral em até 7 dias do recebimento. Não precisa informar motivo; a simulação inclui o frete pago.
           </p>
           <p className="text-sm text-stone-600 mb-6">
-            <strong>Troca de tamanho/cor ou vale:</strong> são opções da política simulada da loja, também limitadas a 7 dias neste projeto.
+            <strong>Troca por outra peça de mesmo valor ou vale:</strong> são opções da política simulada da loja, também limitadas a 7 dias neste projeto.
           </p>
 
           <form onSubmit={handleSolicitarTroca} className="space-y-4">
@@ -82,7 +82,7 @@ export function ExchangePortal(props: ExchangePortalProps) {
                         setQuantidadeDevolvida(1);
                         setVarianteDesejadaSku('');
                       }} className="w-full px-3.5 py-2.5 border border-stone-300 rounded-lg text-sm bg-white">
-                        <option value="TROCA_TAMANHO">Trocar um item por outra cor ou tamanho (política da loja)</option>
+                        <option value="TROCA_TAMANHO">Trocar um item por outro produto de mesmo valor (política da loja)</option>
                         <option value="VALE_COMPRAS">Devolver um item por vale da loja</option>
                         <option value="ARREPENDIMENTO_REEMBOLSO">Devolver o pedido inteiro e receber estorno (Art. 49)</option>
                       </select>
@@ -118,15 +118,19 @@ export function ExchangePortal(props: ExchangePortalProps) {
 
                     {trocaAcao === 'TROCA_TAMANHO' && itemPedidoId && (
                       <div>
-                        <label className="block text-xs uppercase tracking-wider text-stone-500 mb-1">Nova cor e tamanho</label>
+                        <label className="block text-xs uppercase tracking-wider text-stone-500 mb-1">Trocar por</label>
                         <select required value={varianteDesejadaSku} onChange={(e) => setVarianteDesejadaSku(e.target.value)}
                           className="w-full px-3.5 py-2.5 border border-stone-300 rounded-lg text-sm bg-white">
-                          <option value="">Selecione a variante disponível</option>
-                          {produtoSelecionado?.variantes.filter((variante) => variante.quantidadeEstoque > 0 && variante.sku !== itemSelecionado?.varianteSku).map((variante) => (
-                            <option key={variante.sku} value={variante.sku}>{variante.cor} · Tam. {variante.tamanho} ({variante.quantidadeEstoque} disponíveis)</option>
+                          <option value="">Selecione o produto, a cor e o tamanho</option>
+                          {opcoesTroca.map((opcao) => (
+                            <option key={opcao.sku} value={opcao.sku}>{opcao.rotulo}</option>
                           ))}
                         </select>
-                        {!produtoSelecionado && <p className="text-xs text-amber-800 mt-1">As variantes deste produto não estão disponíveis no catálogo atual.</p>}
+                        <p className="text-xs text-stone-500 mt-1">
+                          {opcoesTroca.length > 0
+                            ? 'Aparecem apenas peças com o mesmo valor do item devolvido, então não há diferença a pagar.'
+                            : 'No momento não há outra peça em estoque com o mesmo valor. Você pode escolher o vale-compras.'}
+                        </p>
                       </div>
                     )}
 

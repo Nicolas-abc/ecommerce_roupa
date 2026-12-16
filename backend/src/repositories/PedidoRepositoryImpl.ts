@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import { AppError } from '../errors/appError.js';
 import { calcularFreteCentavos } from '../services/frete.js';
+import { trocaTemMesmoValor } from '../utils/regrasTroca.js';
 import { randomInt } from 'node:crypto';
 import type {
   CriarPedidoDTO,
@@ -340,8 +341,11 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
             where: { sku: skuDesejado },
             include: { produto: true },
           });
-          if (!varianteAlvo || varianteAlvo.produtoId !== varianteOriginal.produtoId || !varianteAlvo.produto.ativo || varianteAlvo.sku === item.varianteSku) {
-            throw new AppError('Não encontramos essa combinação de cor e tamanho para troca.', 409);
+          if (!varianteAlvo || !varianteAlvo.produto.ativo || varianteAlvo.sku === item.varianteSku) {
+            throw new AppError('Não encontramos esse produto, cor e tamanho para troca.', 409);
+          }
+          if (!trocaTemMesmoValor(item.precoUnitario, varianteAlvo.produto.precoBase)) {
+            throw new AppError('A troca só pode ser feita por um produto de mesmo valor do item devolvido.', 409);
           }
           varianteDesejadaSku = varianteAlvo.sku;
         }

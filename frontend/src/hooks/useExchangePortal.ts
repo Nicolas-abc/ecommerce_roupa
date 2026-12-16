@@ -1,6 +1,11 @@
 import { useState, type FormEvent } from 'react';
 import { api, type PedidoAcompanhamento, type Produto } from '../services/api';
 
+export interface OpcaoTroca {
+  sku: string;
+  rotulo: string;
+}
+
 interface UseExchangePortalOptions {
   produtos: Produto[];
   avisar: (tipo: 'ok' | 'erro', texto: string) => void;
@@ -67,9 +72,21 @@ export function useExchangePortal({ produtos, avisar, carregarDados }: UseExchan
   };
 
   const itemSelecionado = pedidoTroca?.itens.find((item) => item.id === itemPedidoId);
-  const produtoSelecionado = itemSelecionado
-    ? produtos.find((produto) => produto.variantes.some((variante) => variante.sku === itemSelecionado.varianteSku))
-    : undefined;
+  // A troca pode ser por qualquer produto da vitrine com o mesmo valor unitário pago
+  // pelo item devolvido (o backend confere a mesma regra ao registrar a solicitação).
+  const precoPagoCentavos = itemSelecionado ? Math.round(Number(itemSelecionado.precoUnitario) * 100) : null;
+  const opcoesTroca: OpcaoTroca[] = precoPagoCentavos === null
+    ? []
+    : produtos
+        .filter((produto) => Math.round(Number(produto.precoBase) * 100) === precoPagoCentavos)
+        .flatMap((produto) =>
+          produto.variantes
+            .filter((variante) => variante.quantidadeEstoque > 0 && variante.sku !== itemSelecionado?.varianteSku)
+            .map((variante) => ({
+              sku: variante.sku,
+              rotulo: `${produto.nome} · ${variante.cor} · Tam. ${variante.tamanho} (${variante.quantidadeEstoque} disponíveis)`,
+            }))
+        );
 
   return {
     trocaPedidoId,
@@ -91,6 +108,6 @@ export function useExchangePortal({ produtos, avisar, carregarDados }: UseExchan
     setQuantidadeDevolvida,
     varianteDesejadaSku,
     setVarianteDesejadaSku,
-    produtoSelecionado,
+    opcoesTroca,
   };
 }

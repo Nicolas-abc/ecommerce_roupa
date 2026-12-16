@@ -70,7 +70,7 @@ export function App() {
         setQuantidadeDevolvida={app.setQuantidadeDevolvida}
         varianteDesejadaSku={app.varianteDesejadaSku}
         setVarianteDesejadaSku={app.setVarianteDesejadaSku}
-        produtoSelecionado={app.produtoSelecionado}
+        opcoesTroca={app.opcoesTroca}
       />
       <AdminLoginPage abaAtiva={abaAtiva} {...login} />
       {abaAtiva === 'admin' && login.adminLogado && <AdminDashboard dashboard={dashboard} />}
