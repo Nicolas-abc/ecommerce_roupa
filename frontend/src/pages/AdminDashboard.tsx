@@ -1,4 +1,6 @@
+import { useEffect, useRef } from 'react';
 import type { AdminDashboardProps } from '../types/adminDashboard';
+import { solicitacaoPendente } from '../utils/orderStatus';
 import { ProductForm } from '../components/admin/ProductForm';
 import { InventoryPanel } from '../components/admin/InventoryPanel';
 import { SalesPanel } from '../components/admin/SalesPanel';
@@ -15,6 +17,29 @@ export function AdminDashboard(props: AdminDashboardProps) {
     sales,
     formatarMoeda,
   } = props.dashboard;
+
+  const pendentesPosVenda = pedidos.reduce(
+    (total, pedido) => total + pedido.solicitacoesTroca.filter((solicitacao) => solicitacaoPendente(solicitacao.status)).length,
+    0
+  );
+
+  // Mantém vendas e solicitações em dia enquanto o painel está aberto: o cliente pode
+  // pedir troca ou devolução em outro aparelho, e o lojista precisa ver sem recarregar.
+  const recarregarRef = useRef(sales.carregarDados);
+  useEffect(() => {
+    recarregarRef.current = sales.carregarDados;
+  });
+  useEffect(() => {
+    const recarregar = () => {
+      if (document.visibilityState === 'visible') void recarregarRef.current();
+    };
+    const intervalo = window.setInterval(recarregar, 30_000);
+    document.addEventListener('visibilitychange', recarregar);
+    return () => {
+      window.clearInterval(intervalo);
+      document.removeEventListener('visibilitychange', recarregar);
+    };
+  }, []);
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8 space-y-8">
@@ -88,6 +113,11 @@ export function AdminDashboard(props: AdminDashboardProps) {
               <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs">
                 {pedidos.length}
               </span>
+              {pendentesPosVenda > 0 && (
+                <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">
+                  {pendentesPosVenda} troca/devolução
+                </span>
+              )}
             </button>
           </nav>
 

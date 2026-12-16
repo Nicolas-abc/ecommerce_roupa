@@ -324,6 +324,7 @@ export function useAdminPanel({
       },
       sales: {
         pedidos,
+        produtos,
         vendasFiltradas,
         buscaVenda,
         setBuscaVenda,

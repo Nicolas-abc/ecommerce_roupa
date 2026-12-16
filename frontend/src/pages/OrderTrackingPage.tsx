@@ -1,7 +1,7 @@
 import type { FormEventHandler } from 'react';
 import type { PedidoAcompanhamento } from '../services/api';
 import { formatarMoeda } from '../utils/display';
-import { obterRotuloStatusPedido } from '../utils/orderStatus';
+import { obterRotuloAcaoPosVenda, obterRotuloStatusPedido, obterRotuloStatusSolicitacao } from '../utils/orderStatus';
 
 interface OrderTrackingPageProps {
   onClose: () => void;
@@ -236,9 +236,9 @@ export function OrderTrackingPage({
               )}
               {pedido.solicitacoesTroca.map((solicitacao, indice) => (
                 <li key={`${solicitacao.criadoEm}-${indice}`}>
-                  <p className="text-sm font-medium">Pós-venda: {solicitacao.acaoDesejada.replaceAll('_', ' ')}</p>
+                  <p className="text-sm font-medium">Pós-venda: {obterRotuloAcaoPosVenda(solicitacao.acaoDesejada)}</p>
                   <p className="text-xs text-stone-500">
-                    Status {solicitacao.status.toLowerCase()} · protocolo {solicitacao.codigoPostagem} · {formatarData(solicitacao.criadoEm)}
+                    {obterRotuloStatusSolicitacao(solicitacao.status)} · protocolo {solicitacao.codigoPostagem} · {formatarData(solicitacao.criadoEm)}
                   </p>
                   {solicitacao.codigoVale && <p className="text-xs text-stone-600">Vale: {solicitacao.codigoVale} · {formatarMoeda(solicitacao.valorVale ?? 0)}</p>}
                   {solicitacao.valorReembolsado !== null && <p className="text-xs text-stone-600">Estorno simulado, frete incluso: {formatarMoeda(solicitacao.valorReembolsado)}</p>}

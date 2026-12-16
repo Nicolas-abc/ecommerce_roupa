@@ -46,6 +46,7 @@ export interface AdminInventoryModel {
 
 export interface AdminSalesModel {
   pedidos: Pedido[];
+  produtos: Produto[];
   vendasFiltradas: Pedido[];
   buscaVenda: string;
   setBuscaVenda: Dispatch<SetStateAction<string>>;

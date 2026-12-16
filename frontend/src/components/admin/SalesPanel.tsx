@@ -1,4 +1,7 @@
+import { useState } from 'react';
 import type { AbaAdmin, AdminSalesModel } from '../../types/adminDashboard';
+import { obterRotuloAcaoPosVenda, obterRotuloStatusSolicitacao } from '../../utils/orderStatus';
+import { PendingRequests } from './PendingRequests';
 
 interface SalesPanelProps {
   abaAdmin: AbaAdmin;
@@ -8,6 +11,7 @@ interface SalesPanelProps {
 export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
   const {
     pedidos,
+    produtos,
     vendasFiltradas,
     buscaVenda,
     setBuscaVenda,
@@ -31,6 +35,16 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
     setPedidoExpandidoId,
     formatarMoeda,
   } = model;
+  const [atualizando, setAtualizando] = useState(false);
+
+  const atualizarVendas = async () => {
+    setAtualizando(true);
+    try {
+      await carregarDados();
+    } finally {
+      setAtualizando(false);
+    }
+  };
 
   return <>
               {abaAdmin === 'vendas' && (
@@ -41,6 +55,15 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
                       <h2 className="text-lg font-medium">Histórico de Vendas</h2>
                       <p className="text-xs text-stone-500 mt-1">
                         Exibindo {vendasFiltradas.length} de {pedidos.length} vendas
+                        <span aria-hidden="true"> · </span>
+                        <button
+                          type="button"
+                          onClick={atualizarVendas}
+                          disabled={atualizando}
+                          className="font-medium text-stone-700 underline underline-offset-2 disabled:opacity-60"
+                        >
+                          {atualizando ? 'Atualizando...' : 'Atualizar'}
+                        </button>
                       </p>
                     </div>
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2 w-full lg:max-w-4xl">
@@ -113,6 +136,12 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
                     </button>
                   )}
                 </div>
+                <PendingRequests
+                  pedidos={pedidos}
+                  produtos={produtos}
+                  handleReceberSolicitacao={handleReceberSolicitacao}
+                  handleConcluirSolicitacao={handleConcluirSolicitacao}
+                />
                 {pedidos.length === 0 ? (
                   erroHistoricoVendas ? (
                     <div className="flex flex-col items-start gap-2 rounded-lg bg-rose-50 p-4 text-sm text-rose-800">
@@ -261,10 +290,10 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
                               className="border-t border-stone-200 pt-2"
                             >
                               <p className="font-medium text-amber-800">
-                                Solicitação · protocolo {solicitacao.codigoPostagem} · {solicitacao.status}
+                                {obterRotuloAcaoPosVenda(solicitacao.acaoDesejada)} · {obterRotuloStatusSolicitacao(solicitacao.status)} · protocolo {solicitacao.codigoPostagem}
                               </p>
                               <p>
-                                {solicitacao.acaoDesejada} · {solicitacao.motivo}
+                                Motivo: {solicitacao.motivo || 'não informado'}
                               </p>
                               {solicitacao.itemPedidoId && <p>{solicitacao.quantidade} un. do item #{solicitacao.itemPedidoId}{solicitacao.varianteDesejadaSku ? ` · variante desejada ${solicitacao.varianteDesejadaSku}` : ''}</p>}
                               {solicitacao.status === 'SOLICITADA' && <button type="button" onClick={() => handleReceberSolicitacao(solicitacao.id)} className="mt-2 px-3 py-1.5 rounded bg-stone-800 text-white">Registrar recebimento</button>}
