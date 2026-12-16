@@ -8,6 +8,7 @@ import type {
   IPedidoRepository,
   NovaSolicitacaoTrocaDTO,
   PedidoComDetalhes,
+  SolicitacaoConcluida,
   ResultadoEntrega,
 } from './interfaces/IPedidoRepository.js';
 
@@ -397,7 +398,7 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
     }, { isolationLevel: 'Serializable' });
   }
 
-  async concluirSolicitacao(id: number) {
+  async concluirSolicitacao(id: number): Promise<SolicitacaoConcluida> {
     return prisma.$transaction(async (tx) => {
       const solicitacao = await tx.solicitacaoTroca.findUnique({
         where: { id },
@@ -410,6 +411,10 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
       let valorReembolsado: string | undefined;
       let valorVale: string | undefined;
       let codigoVale: string | undefined;
+      let pecaEnviada: string | undefined;
+      const pecaDevolvida = solicitacao.itemPedido
+        ? `${solicitacao.itemPedido.nomeProduto} · ${solicitacao.itemPedido.cor}/${solicitacao.itemPedido.tamanho}`
+        : undefined;
 
       if (solicitacao.acaoDesejada === 'ARREPENDIMENTO_REEMBOLSO') {
         if (solicitacao.pedido.estoqueBaixado) {
@@ -450,6 +455,13 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
             data: { quantidadeEstoque: { decrement: solicitacao.quantidade } },
           });
           if (estoqueDesejado.count !== 1) throw new AppError('A variante desejada ficou sem estoque. A operação não foi concluída e o estoque não foi alterado.', 409);
+          const varianteEnviada = await tx.varianteProduto.findUnique({
+            where: { sku: solicitacao.varianteDesejadaSku },
+            include: { produto: { select: { nome: true } } },
+          });
+          if (varianteEnviada) {
+            pecaEnviada = `${varianteEnviada.produto.nome} · ${varianteEnviada.cor}/${varianteEnviada.tamanho}`;
+          }
           const pedidoAtualizado = await tx.pedido.updateMany({
             where: { id: solicitacao.pedidoId, status: 'TROCA_SOLICITADA' },
             data: { status: 'TROCA_CONCLUIDA' },
@@ -477,7 +489,12 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
         },
       });
       if (atualizacao.count !== 1) throw new AppError('O estado da solicitação mudou. Atualize e tente novamente.', 409);
-      return (await tx.solicitacaoTroca.findUnique({ where: { id } }))!;
+      const concluida = (await tx.solicitacaoTroca.findUnique({ where: { id } }))!;
+      return {
+        ...concluida,
+        ...(pecaDevolvida ? { pecaDevolvida } : {}),
+        ...(pecaEnviada ? { pecaEnviada } : {}),
+      };
     }, { isolationLevel: 'Serializable' });
   }
 }

@@ -9,6 +9,13 @@ export type PedidoComDetalhes = Pedido & {
   solicitacoesTroca: SolicitacaoTroca[];
 };
 
+/** Solicitação concluída, com as peças descritas por nome para o e-mail ao cliente. */
+export type SolicitacaoConcluida = SolicitacaoTroca & {
+  /** Ex.: "Camisa · Azul/M". */
+  pecaDevolvida?: string;
+  pecaEnviada?: string;
+};
+
 export type ItemPedidoDTO = {
   varianteSku: string;
   quantidade: number;
@@ -61,5 +68,5 @@ export interface IPedidoRepository {
   confirmarRecebimento(id: number): Promise<PedidoComDetalhes>;
   criarSolicitacaoTroca(dados: NovaSolicitacaoTrocaDTO): Promise<SolicitacaoTroca | null>;
   marcarSolicitacaoRecebida(id: number): Promise<SolicitacaoTroca>;
-  concluirSolicitacao(id: number): Promise<SolicitacaoTroca>;
+  concluirSolicitacao(id: number): Promise<SolicitacaoConcluida>;
 }

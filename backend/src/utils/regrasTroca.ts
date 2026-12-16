@@ -126,11 +126,15 @@ export function tituloSolicitacaoRegistrada(acaoDesejada: AcaoTroca): string {
 
 /** Título, mensagem e detalhes do e-mail enviado quando o lojista conclui a solicitação. */
 export function mensagemConclusaoSolicitacao(
-  solicitacao: SolicitacaoTroca
+  solicitacao: SolicitacaoTroca & { pecaDevolvida?: string; pecaEnviada?: string }
 ): { titulo: string; mensagem: string; detalhes: string[] } {
   const detalhes = [`Protocolo de postagem: ${solicitacao.codigoPostagem}`];
+  if (solicitacao.pecaDevolvida) {
+    detalhes.push(`Peça devolvida: ${solicitacao.quantidade}× ${solicitacao.pecaDevolvida}`);
+  }
   if (solicitacao.acaoDesejada === 'TROCA_TAMANHO') {
-    if (solicitacao.varianteDesejadaSku) detalhes.push(`Variante enviada: ${solicitacao.varianteDesejadaSku}`);
+    const pecaEnviada = solicitacao.pecaEnviada ?? solicitacao.varianteDesejadaSku;
+    if (pecaEnviada) detalhes.push(`Peça enviada: ${solicitacao.quantidade}× ${pecaEnviada}`);
     return { titulo: 'Troca concluída', mensagem: 'A loja concluiu a troca pelo produto solicitado.', detalhes };
   }
   if (solicitacao.acaoDesejada === 'VALE_COMPRAS') {
