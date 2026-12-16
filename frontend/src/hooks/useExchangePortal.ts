@@ -72,19 +72,29 @@ export function useExchangePortal({ produtos, avisar, carregarDados }: UseExchan
   };
 
   const itemSelecionado = pedidoTroca?.itens.find((item) => item.id === itemPedidoId);
-  // A troca pode ser por qualquer produto da vitrine com o mesmo valor unitário pago
-  // pelo item devolvido (o backend confere a mesma regra ao registrar a solicitação).
+  // A troca pode ser pela mesma peça (outra unidade), por outra cor/tamanho do mesmo produto
+  // ou por qualquer produto da vitrine com o mesmo valor unitário pago pelo item devolvido
+  // (o backend confere a mesma regra ao registrar a solicitação).
   const precoPagoCentavos = itemSelecionado ? Math.round(Number(itemSelecionado.precoUnitario) * 100) : null;
+  const produtoOriginal = itemSelecionado
+    ? produtos.find((produto) => produto.variantes.some((variante) => variante.sku === itemSelecionado.varianteSku))
+    : undefined;
   const opcoesTroca: OpcaoTroca[] = precoPagoCentavos === null
     ? []
     : produtos
-        .filter((produto) => Math.round(Number(produto.precoBase) * 100) === precoPagoCentavos)
+        .filter((produto) =>
+          produto.id === produtoOriginal?.id || Math.round(Number(produto.precoBase) * 100) === precoPagoCentavos
+        )
+        // Mostra primeiro as opções do mesmo produto.
+        .sort((a, b) => Number(b.id === produtoOriginal?.id) - Number(a.id === produtoOriginal?.id))
         .flatMap((produto) =>
           produto.variantes
-            .filter((variante) => variante.quantidadeEstoque > 0 && variante.sku !== itemSelecionado?.varianteSku)
+            .filter((variante) => variante.quantidadeEstoque > 0)
             .map((variante) => ({
               sku: variante.sku,
-              rotulo: `${produto.nome} · ${variante.cor} · Tam. ${variante.tamanho} (${variante.quantidadeEstoque} disponíveis)`,
+              rotulo: `${produto.nome} · ${variante.cor} · Tam. ${variante.tamanho}${
+                variante.sku === itemSelecionado?.varianteSku ? ' · mesma peça' : ''
+              } (${variante.quantidadeEstoque} disponíveis)`,
             }))
         );
 

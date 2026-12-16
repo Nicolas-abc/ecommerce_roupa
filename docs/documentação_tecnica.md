@@ -61,6 +61,7 @@ O sistema adota uma arquitetura **Cliente-Servidor (RESTful)** desacoplada em tr
   1. O administrador preenche os dados do produto pai (`nome`, `descricao`, `precoBase`, `categoria`, `composicaoTextil`) e adiciona uma ou mais variantes (`sku`, `cor`, `tamanho`, `quantidadeEstoque`).
   2. O sistema valida a unicidade de cada código `sku` e persiste o catálogo via `POST /api/produtos`.
   3. Para reposição posterior, o administrador informa o novo saldo da variante e o sistema atualiza o estoque via `PATCH /api/produtos/variantes/:sku/estoque`.
+  4. Para corrigir dados de uma peça já cadastrada, o administrador usa **Editar** no inventário; o sistema atualiza nome, preço, categoria, textos e, opcionalmente, a foto via `PATCH /api/produtos/:id`. Pedidos já feitos mantêm o preço pago.
 
 ### UC02 — Navegação na Vitrine e Registro de Pedido (`/`)
 * **Ator Principal:** Cliente / Visitante.
@@ -105,7 +106,7 @@ O sistema adota uma arquitetura **Cliente-Servidor (RESTful)** desacoplada em tr
 * **RN06 (Lazy Registration):** O cliente não precisa criar conta ou senha para comprar; seus dados básicos são vinculados diretamente ao registro do pedido.
 * **RN07 (Frete simulado):** Pedidos com subtotal igual ou superior a **R$ 299,00** recebem frete grátis. Abaixo desse valor, a tabela única no backend considera Maceió (AL) como origem: AL = R$ 14,90; demais estados do Nordeste = R$ 19,90; Sudeste = R$ 24,90; Centro-Oeste = R$ 29,90; Sul = R$ 34,90; Norte = R$ 39,90. São faixas acadêmicas por região, não uma cotação de transportadora.
 * **RN08 (Envio):** Pedido pago precisa passar por `ENVIADO`, com data e código de rastreio, antes de ser marcado `ENTREGUE`.
-* **RN09 (Pós-venda):** Trocas e vale compras seguem a política simulada da loja e apontam item/quantidade. A troca pode ser por qualquer produto ativo com o **mesmo valor unitário** pago pelo item devolvido (validado no backend), sem diferença a pagar ou devolver. O arrependimento com estorno simulado é separado e aceito até **7 dias corridos** após a confirmação do cliente; sem confirmação, o prazo parte da entrega registrada.
+* **RN09 (Pós-venda):** Trocas e vale compras seguem a política simulada da loja e apontam item/quantidade. A troca pode ser pela **mesma peça** (outra unidade, ex.: defeito), por outra cor/tamanho do mesmo produto ou por qualquer produto ativo com o **mesmo valor unitário** pago pelo item devolvido (validado no backend), sem diferença a pagar ou devolver. O arrependimento com estorno simulado é separado e aceito até **7 dias corridos** após a confirmação do cliente; sem confirmação, o prazo parte da entrega registrada.
 * **RN10 (Devolução):** A conclusão de uma solicitação só ocorre depois que o lojista registra o recebimento. Troca, vale e estorno são simulações; o estoque é ajustado na conclusão.
 * **RN11 (Postagem reversa):** Toda solicitação aceita gera um código de postagem reversa.
 * **RN12 (Notificações):** Com SMTP configurado, o sistema envia e-mails após pagamento aprovado, envio com rastreio, entrega, cancelamento e registro/recebimento/conclusão de troca ou devolução. As mensagens são disparadas em segundo plano; falhas ficam no log e não desfazem a operação do pedido. Pedido pendente não recebe confirmação, conforme o fluxo de pagamento escolhido para a demonstração.
@@ -144,6 +145,7 @@ Em caso de sucesso, a API retorna um token de sessão. As rotas administrativas 
 | `POST` | `/trocas` | Público | Abre pedido de troca, vale ou arrependimento com devolução após entrega. |
 | `GET` | `/pedidos` | Administrador | Lista pedidos. |
 | `POST` | `/produtos` | Administrador | Cadastra produto e variantes. |
+| `PATCH` | `/produtos/:id` | Administrador | Edita nome, preço, categoria, composição, descrição e foto (SKUs e estoque não mudam por aqui). |
 | `POST` | `/produtos/:id/variantes` | Administrador | Adiciona uma variante. |
 | `PATCH` | `/produtos/variantes/:sku/estoque` | Administrador | Atualiza estoque. |
 | `DELETE` | `/produtos/:id` | Administrador | Desativa produto. |

@@ -341,10 +341,13 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
             where: { sku: skuDesejado },
             include: { produto: true },
           });
-          if (!varianteAlvo || !varianteAlvo.produto.ativo || varianteAlvo.sku === item.varianteSku) {
+          if (!varianteAlvo || !varianteAlvo.produto.ativo) {
             throw new AppError('Não encontramos esse produto, cor e tamanho para troca.', 409);
           }
-          if (!trocaTemMesmoValor(item.precoUnitario, varianteAlvo.produto.precoBase)) {
+          // Vale a mesma peça (outra unidade, ex.: defeito), outra cor/tamanho do mesmo produto
+          // ou qualquer outro produto com o mesmo valor pago pelo item devolvido.
+          const mesmoProduto = varianteAlvo.produtoId === varianteOriginal.produtoId;
+          if (!mesmoProduto && !trocaTemMesmoValor(item.precoUnitario, varianteAlvo.produto.precoBase)) {
             throw new AppError('A troca só pode ser feita por um produto de mesmo valor do item devolvido.', 409);
           }
           varianteDesejadaSku = varianteAlvo.sku;
