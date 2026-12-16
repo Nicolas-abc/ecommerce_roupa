@@ -28,7 +28,7 @@ export function OrderReview({ checkoutAberto, revisandoPedido, pedidoParaPagamen
             <p className="flex justify-between"><span>Frete estimado</span><span>{freteSacola === 0 ? 'Grátis' : formatarMoeda(freteSacola)}</span></p>
             <p className="flex justify-between font-semibold"><span>Total estimado</span><span>{formatarMoeda(totalSacola)}</span></p>
           </div>
-          <p className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3">O frete é uma estimativa acadêmica baseada na UF de destino, com origem em Maceió/AL. A cotação e o valor final usam a mesma regra do backend; nenhum serviço de entrega é consultado.</p>
+          <p className="text-xs text-amber-800 bg-amber-50 rounded-lg p-3">O frete é calculado pela UF de destino, com envio a partir de Maceió/AL, e o valor mostrado aqui é o mesmo cobrado no pedido. Por ser uma simulação acadêmica, nenhuma transportadora é consultada.</p>
           <button type="button" onClick={editarDadosCheckout} className="w-full py-2 border border-stone-300 rounded-lg text-xs uppercase tracking-widest">Voltar e corrigir dados</button>
           <button type="button" onClick={() => void criarPedidoParaPagamento()} disabled={processandoPedido} className="w-full py-3 bg-emerald-800 text-white rounded-lg text-xs uppercase tracking-widest font-medium disabled:bg-stone-400">
             {processandoPedido ? 'Criando pedido...' : 'Confirmar dados e continuar ao pagamento'}
