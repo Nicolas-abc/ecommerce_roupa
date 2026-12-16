@@ -62,7 +62,7 @@ export function OrderTrackingPage({
             type="button"
             onClick={onClose}
             aria-label="Fechar acompanhamento do pedido"
-            className="text-xl text-stone-400 hover:text-stone-900"
+            className="p-3 -m-3 text-xl text-stone-400 hover:text-stone-900"
           >
             ×
           </button>

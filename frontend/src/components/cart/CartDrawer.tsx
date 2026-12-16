@@ -29,7 +29,7 @@ export function CartDrawer({ loja }: CartDrawerProps) {
                     setSacolaAberta(false);
                     setCheckoutAberto(false);
                   }}
-                  className="text-xl text-stone-400 hover:text-stone-900"
+                  className="p-3 -m-3 text-xl text-stone-400 hover:text-stone-900"
                 >
                   ×
                 </button>

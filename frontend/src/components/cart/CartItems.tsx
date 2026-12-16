@@ -35,14 +35,14 @@ export function CartItems({ sacola, pedidoParaPagamento, alterarQtdSacola }: Car
               {!pedidoParaPagamento && <div className="flex items-center gap-1.5">
                 <button
                   onClick={() => alterarQtdSacola(item.variante.sku, -1)}
-                  className="w-6 h-6 border border-stone-300 rounded text-xs"
+                  className="w-9 h-9 md:w-6 md:h-6 border border-stone-300 rounded text-xs"
                 >
                   -
                 </button>
                 <span className="text-xs w-5 text-center">{item.quantidade}</span>
                 <button
                   onClick={() => alterarQtdSacola(item.variante.sku, 1)}
-                  className="w-6 h-6 border border-stone-300 rounded text-xs"
+                  className="w-9 h-9 md:w-6 md:h-6 border border-stone-300 rounded text-xs"
                 >
                   +
                 </button>

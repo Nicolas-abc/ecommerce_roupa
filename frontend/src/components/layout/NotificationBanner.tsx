@@ -24,7 +24,7 @@ export function NotificationBanner({ notificacao, setNotificacao }: Notification
             }`}
           >
             <span>{notificacao.texto}</span>
-            <button onClick={() => setNotificacao(null)} className="font-bold px-2">
+            <button onClick={() => setNotificacao(null)} className="font-bold px-3 -mr-1 py-2 -my-2">
               ×
             </button>
           </div>

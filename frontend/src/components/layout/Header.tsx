@@ -14,14 +14,14 @@ interface HeaderProps {
 export function Header({ abaAtiva, setAbaAtiva, adminLogado, setAcompanhamentoAberto, setSacolaAberta, sacola }: HeaderProps) {
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2">
         <div className="flex items-center gap-8">
           <button
             onClick={() => {
               if (!adminLogado) window.history.pushState({}, '', '/');
               setAbaAtiva('vitrine');
             }}
-            className="text-xl tracking-[0.22em] font-semibold uppercase text-stone-950"
+            className="text-lg md:text-xl whitespace-nowrap tracking-[0.22em] font-semibold uppercase text-stone-950"
           >
             ATELIER MODA
           </button>
@@ -79,41 +79,42 @@ export function Header({ abaAtiva, setAbaAtiva, adminLogado, setAcompanhamentoAb
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="flex md:hidden gap-2 text-xs">
-            <button
-              onClick={() => setAbaAtiva('vitrine')}
-              className="px-2.5 py-1 rounded bg-stone-100"
-            >
-              Loja
-            </button>
-            <button
-              onClick={() => setAbaAtiva('trocas')}
-              className="px-2.5 py-1 rounded bg-stone-100"
-            >
-              Trocas
-            </button>
-            <button
-              type="button"
-              onClick={() => setAcompanhamentoAberto(true)}
-              className="px-2.5 py-1 rounded bg-stone-100"
-            >
-              Pedido
-            </button>
-            {adminLogado && (
-              <button
-                onClick={() => setAbaAtiva('admin')}
-                className="px-2.5 py-1 rounded bg-amber-100 text-amber-900 font-medium"
-              >
-                Painel
-              </button>
-            )}
-          </div>
           <button
             onClick={() => setSacolaAberta(true)}
             className="px-4 py-2 rounded-full bg-stone-900 text-white text-xs uppercase tracking-wider font-medium hover:bg-stone-800 transition"
           >
             Sacola ({sacola.reduce((s, i) => s + i.quantidade, 0)})
           </button>
+        </div>
+
+        <div className="flex md:hidden w-full gap-2 text-xs">
+          <button
+            onClick={() => setAbaAtiva('vitrine')}
+            className="flex-1 px-2.5 py-2 rounded bg-stone-100"
+          >
+            Loja
+          </button>
+          <button
+            onClick={() => setAbaAtiva('trocas')}
+            className="flex-1 px-2.5 py-2 rounded bg-stone-100"
+          >
+            Trocas
+          </button>
+          <button
+            type="button"
+            onClick={() => setAcompanhamentoAberto(true)}
+            className="flex-1 px-2.5 py-2 rounded bg-stone-100"
+          >
+            Pedido
+          </button>
+          {adminLogado && (
+            <button
+              onClick={() => setAbaAtiva('admin')}
+              className="flex-1 px-2.5 py-2 rounded bg-amber-100 text-amber-900 font-medium"
+            >
+              Painel
+            </button>
+          )}
         </div>
       </div>
     </header>

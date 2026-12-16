@@ -8,9 +8,9 @@ export function ProductModal({ produtoModal, setProdutoModal, obterVarianteAtiva
   return (
     <>
       {produtoModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full overflow-hidden grid grid-cols-1 md:grid-cols-2 shadow-xl">
-            <div className="bg-stone-100 aspect-[4/5] md:aspect-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white rounded-2xl max-w-2xl w-full max-h-[calc(100dvh-2rem)] overflow-y-auto md:max-h-none md:overflow-hidden grid grid-cols-1 md:grid-cols-2 shadow-xl">
+            <div className="bg-stone-100 aspect-[4/3] sm:aspect-[4/5] md:aspect-auto">
               <img
                 src={
                   obterVarianteAtiva(produtoModal)?.imagemUrl ||
@@ -32,7 +32,7 @@ export function ProductModal({ produtoModal, setProdutoModal, obterVarianteAtiva
                   </span>
                   <button
                     onClick={() => setProdutoModal(null)}
-                    className="text-stone-400 hover:text-stone-900 text-lg font-bold"
+                    className="p-3 -m-3 text-stone-400 hover:text-stone-900 text-lg font-bold"
                   >
                     ×
                   </button>

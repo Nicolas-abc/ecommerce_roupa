@@ -185,7 +185,7 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
                             {new Date(ped.criadoEm).toLocaleString('pt-BR')} · {ped.metodoPagamento}
                           </p>
                           </div>
-                          <div className="flex items-center justify-between sm:justify-end gap-3">
+                          <div className="flex flex-wrap sm:flex-nowrap items-center justify-between sm:justify-end gap-3">
                           <strong className="text-sm whitespace-nowrap">
                             {formatarMoeda(ped.valorTotal)}
                           </strong>

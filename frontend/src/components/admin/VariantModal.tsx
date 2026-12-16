@@ -15,7 +15,7 @@ export function VariantModal({ variantModal }: VariantModalProps) {
               <h3 className="font-medium">Nova Variante — {variantModal.produtoParaVariante.nome}</h3>
               <button
                 onClick={() => variantModal.setProdutoParaVariante(null)}
-                className="text-stone-400 hover:text-stone-900 font-bold"
+                className="p-3 -m-3 text-stone-400 hover:text-stone-900 font-bold"
               >
                 ×
               </button>

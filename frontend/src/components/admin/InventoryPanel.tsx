@@ -70,7 +70,7 @@ export function InventoryPanel({ abaAdmin, model }: InventoryPanelProps) {
                                   onClick={() =>
                                     handleAjustarEstoque(v.sku, v.quantidadeEstoque - 1)
                                   }
-                                  className="w-6 h-6 rounded border border-stone-300 hover:bg-stone-100"
+                                  className="w-9 h-9 md:w-6 md:h-6 rounded border border-stone-300 hover:bg-stone-100"
                                 >
                                   -
                                 </button>
@@ -86,7 +86,7 @@ export function InventoryPanel({ abaAdmin, model }: InventoryPanelProps) {
                                   onClick={() =>
                                     handleAjustarEstoque(v.sku, v.quantidadeEstoque + 1)
                                   }
-                                  className="w-6 h-6 rounded border border-stone-300 hover:bg-stone-100"
+                                  className="w-9 h-9 md:w-6 md:h-6 rounded border border-stone-300 hover:bg-stone-100"
                                 >
                                   +
                                 </button>

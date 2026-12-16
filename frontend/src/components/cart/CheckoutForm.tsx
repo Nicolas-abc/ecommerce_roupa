@@ -55,7 +55,7 @@ export function CheckoutForm({ checkoutAberto, sacola, pedidoParaPagamento, revi
             className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
           <div className="grid grid-cols-2 gap-2">
             <input required placeholder="Número" value={enderecoEntrega.numero} onChange={(e) => setEnderecoEntrega({ ...enderecoEntrega, numero: e.target.value })} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
-            <input placeholder="Complemento (opcional)" value={enderecoEntrega.complemento} onChange={(e) => setEnderecoEntrega({ ...enderecoEntrega, complemento: e.target.value })} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
+            <input placeholder="Complemento" value={enderecoEntrega.complemento} onChange={(e) => setEnderecoEntrega({ ...enderecoEntrega, complemento: e.target.value })} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
           </div>
           <input required placeholder="Bairro" value={enderecoEntrega.bairro} onChange={(e) => setEnderecoEntrega({ ...enderecoEntrega, bairro: e.target.value })} className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm" />
           <div className="grid grid-cols-2 gap-2">
