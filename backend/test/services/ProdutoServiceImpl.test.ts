@@ -71,3 +71,39 @@ test('rejeita quantidade de estoque negativa', async () => {
     /Todas as variantes exigem/
   );
 });
+
+test('recusa o mesmo SKU repetido em duas variantes do cadastro', async () => {
+  const service = new ProdutoServiceImpl(repository);
+
+  await assert.rejects(
+    service.salvarProduto({
+      nome: 'Camisa',
+      categoria: 'Camisas & Tops',
+      precoBase: 100,
+      variantes: [
+        { sku: 'CAM-001-M', cor: 'Branco', tamanho: 'M', quantidadeEstoque: 5 },
+        { sku: 'cam-001-m ', cor: 'Preto', tamanho: 'M', quantidadeEstoque: 5 },
+      ],
+    }),
+    /foi repetido em mais de uma variante/
+  );
+});
+
+test('recusa SKU que já existe no catálogo', async () => {
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async findBySku(sku: string) {
+      return { id: 1, sku, cor: 'Branco', tamanho: 'M', quantidadeEstoque: 3, imagemUrl: null, produtoId: 9 } as never;
+    },
+  });
+
+  await assert.rejects(
+    service.salvarProduto({
+      nome: 'Camisa',
+      categoria: 'Camisas & Tops',
+      precoBase: 100,
+      variantes: [{ sku: 'CAM-001-M', cor: 'Branco', tamanho: 'M', quantidadeEstoque: 5 }],
+    }),
+    /já está em uso no catálogo/
+  );
+});

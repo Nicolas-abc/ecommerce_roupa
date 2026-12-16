@@ -29,6 +29,7 @@ export interface AdminProductFormModel {
   novaImagemPreview: string | null;
   novasVariantes: VarianteForm[];
   setNovasVariantes: Dispatch<SetStateAction<VarianteForm[]>>;
+  avisosSkuNovasVariantes: string[];
   novaDescricao: string;
   setNovaDescricao: Dispatch<SetStateAction<string>>;
   salvandoProduto: boolean;
@@ -102,6 +103,7 @@ export interface AdminVariantModalModel {
   produtoParaVariante: Produto | null;
   setProdutoParaVariante: Dispatch<SetStateAction<Produto | null>>;
   varSku: string;
+  avisoSkuVariante: string;
   setVarSku: Dispatch<SetStateAction<string>>;
   varCor: string;
   setVarCor: Dispatch<SetStateAction<string>>;

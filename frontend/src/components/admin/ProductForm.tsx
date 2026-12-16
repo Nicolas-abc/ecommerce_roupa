@@ -23,12 +23,14 @@ export function ProductForm({ abaAdmin, model }: ProductFormProps) {
     novaImagemPreview,
     novasVariantes,
     setNovasVariantes,
+    avisosSkuNovasVariantes,
     novaDescricao,
     setNovaDescricao,
     salvandoProduto,
     formatarMoeda,
     fallbackImage,
   } = model;
+  const temSkuRepetido = avisosSkuNovasVariantes.some(Boolean);
 
   return <>
             {abaAdmin === 'catalogo' && (
@@ -193,12 +195,16 @@ export function ProductForm({ abaAdmin, model }: ProductFormProps) {
                             required
                             placeholder="SKU (ex: CAM-LIN-M)"
                             value={v.sku}
+                            aria-invalid={avisosSkuNovasVariantes[idx] ? true : undefined}
+                            aria-describedby={avisosSkuNovasVariantes[idx] ? `aviso-sku-${idx}` : undefined}
                             onChange={(e) => {
                               const copia = [...novasVariantes];
                               copia[idx].sku = e.target.value;
                               setNovasVariantes(copia);
                             }}
-                            className="px-2.5 py-1.5 bg-white border border-stone-300 rounded text-xs"
+                            className={`px-2.5 py-1.5 bg-white border rounded text-xs ${
+                              avisosSkuNovasVariantes[idx] ? 'border-red-500' : 'border-stone-300'
+                            }`}
                           />
                           <input
                             required
@@ -212,6 +218,11 @@ export function ProductForm({ abaAdmin, model }: ProductFormProps) {
                             className="px-2.5 py-1.5 bg-white border border-stone-300 rounded text-xs"
                           />
                         </div>
+                        {avisosSkuNovasVariantes[idx] && (
+                          <p id={`aviso-sku-${idx}`} role="alert" className="text-xs text-red-700">
+                            {avisosSkuNovasVariantes[idx]} Use outro código.
+                          </p>
+                        )}
                         <div className="grid grid-cols-2 gap-2">
                           <select
                             value={v.tamanho}
@@ -250,7 +261,7 @@ export function ProductForm({ abaAdmin, model }: ProductFormProps) {
 
                 <button
                   type="submit"
-                  disabled={salvandoProduto}
+                  disabled={salvandoProduto || temSkuRepetido}
                   className="w-full py-2.5 bg-stone-900 text-white rounded-lg text-xs uppercase tracking-widest font-medium hover:bg-stone-800 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {salvandoProduto ? 'Salvando produto...' : 'Salvar Peça no Catálogo'}

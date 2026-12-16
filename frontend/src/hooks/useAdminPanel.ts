@@ -124,8 +124,33 @@ export function useAdminPanel({
     avisar('ok', 'Sessão administrativa encerrada.');
   };
 
+  // Aviso de SKU repetido enquanto o lojista digita: compara com o catálogo carregado
+  // e com as outras linhas do mesmo formulário (o backend confere de novo ao salvar).
+  const normalizarSku = (sku: string) => sku.trim().toUpperCase();
+  const produtoComSku = (sku: string) =>
+    produtos.find((produto) => produto.variantes.some((variante) => normalizarSku(variante.sku) === sku));
+  const avisoSku = (sku: string, outrasDoFormulario: string[] = []) => {
+    const normalizado = normalizarSku(sku);
+    if (!normalizado) return '';
+    const produto = produtoComSku(normalizado);
+    if (produto) return `SKU já cadastrado no produto "${produto.nome}".`;
+    if (outrasDoFormulario.some((outro) => normalizarSku(outro) === normalizado)) {
+      return 'SKU repetido neste formulário.';
+    }
+    return '';
+  };
+  const avisosSkuNovasVariantes = novasVariantes.map((variante, indice) =>
+    avisoSku(variante.sku, novasVariantes.filter((_, outro) => outro !== indice).map((item) => item.sku))
+  );
+  const avisoSkuVariante = avisoSku(varSku);
+
   const handleCriarProduto = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
+    const primeiroAviso = avisosSkuNovasVariantes.find(Boolean);
+    if (primeiroAviso) {
+      avisar('erro', primeiroAviso);
+      return;
+    }
     try {
       setSalvandoProduto(true);
       await api.criarProduto({
@@ -162,6 +187,10 @@ export function useAdminPanel({
   const handleAdicionarVariante = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
     if (!produtoParaVariante) return;
+    if (avisoSkuVariante) {
+      avisar('erro', avisoSkuVariante);
+      return;
+    }
     try {
       await api.adicionarVariante(produtoParaVariante.id, {
         sku: varSku.trim().toUpperCase(),
@@ -309,6 +338,7 @@ export function useAdminPanel({
         novaImagemPreview,
         novasVariantes,
         setNovasVariantes,
+        avisosSkuNovasVariantes,
         novaDescricao,
         setNovaDescricao,
         salvandoProduto,
@@ -354,6 +384,7 @@ export function useAdminPanel({
       setProdutoParaVariante,
       varSku,
       setVarSku,
+      avisoSkuVariante,
       varCor,
       setVarCor,
       varTamanho,

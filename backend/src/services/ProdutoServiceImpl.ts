@@ -32,6 +32,7 @@ export class ProdutoServiceImpl implements IProdutoService {
       throw new AppError('O produto precisa ter ao menos uma variante (SKU) cadastrada.', 400);
     }
 
+    const skusNoCadastro = new Set<string>();
     for (const v of dados.variantes) {
       if (
         typeof v.sku !== 'string' ||
@@ -46,6 +47,12 @@ export class ProdutoServiceImpl implements IProdutoService {
       ) {
         throw new AppError('Todas as variantes exigem SKU, cor, tamanho e estoque válido.', 400);
       }
+
+      const skuNormalizado = v.sku.trim().toUpperCase();
+      if (skusNoCadastro.has(skuNormalizado)) {
+        throw new AppError(`O código SKU '${v.sku}' foi repetido em mais de uma variante.`, 409);
+      }
+      skusNoCadastro.add(skuNormalizado);
 
       const skuExistente = await this.produtoRepository.findBySku(v.sku);
       if (skuExistente) {

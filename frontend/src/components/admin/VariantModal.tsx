@@ -25,9 +25,18 @@ export function VariantModal({ variantModal }: VariantModalProps) {
                 required
                 placeholder="Código SKU (ex: CAM-LIN-AZL-P)"
                 value={variantModal.varSku}
+                aria-invalid={variantModal.avisoSkuVariante ? true : undefined}
+                aria-describedby={variantModal.avisoSkuVariante ? 'aviso-sku-variante' : undefined}
                 onChange={(e) => variantModal.setVarSku(e.target.value)}
-                className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm"
+                className={`w-full px-3 py-2 border rounded-lg text-sm ${
+                  variantModal.avisoSkuVariante ? 'border-red-500' : 'border-stone-300'
+                }`}
               />
+              {variantModal.avisoSkuVariante && (
+                <p id="aviso-sku-variante" role="alert" className="-mt-1 text-xs text-red-700">
+                  {variantModal.avisoSkuVariante} Use outro código.
+                </p>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <input
                   required
@@ -66,7 +75,8 @@ export function VariantModal({ variantModal }: VariantModalProps) {
               />
               <button
                 type="submit"
-                className="w-full py-2.5 bg-stone-900 text-white rounded-lg text-xs uppercase tracking-widest font-medium"
+                disabled={Boolean(variantModal.avisoSkuVariante)}
+                className="w-full py-2.5 bg-stone-900 text-white rounded-lg text-xs uppercase tracking-widest font-medium disabled:cursor-not-allowed disabled:opacity-60"
               >
                 Adicionar Variante
               </button>
