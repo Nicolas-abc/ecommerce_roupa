@@ -10,6 +10,7 @@ export function InventoryPanel({ abaAdmin, model }: InventoryPanelProps) {
     produtos,
     formatarMoeda,
     setProdutoParaVariante,
+    setProdutoEmEdicao,
     handleExcluirProduto,
     handleAjustarEstoque,
   } = model;
@@ -35,6 +36,13 @@ export function InventoryPanel({ abaAdmin, model }: InventoryPanelProps) {
                             </p>
                           </div>
                           <div className="flex gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setProdutoEmEdicao(prod)}
+                              className="px-2.5 py-1 text-xs rounded border border-stone-300 bg-white hover:bg-stone-100"
+                            >
+                              Editar
+                            </button>
                             <button
                               type="button"
                               onClick={() => setProdutoParaVariante(prod)}

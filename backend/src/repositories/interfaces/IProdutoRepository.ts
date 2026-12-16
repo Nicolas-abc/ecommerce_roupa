@@ -24,6 +24,18 @@ export interface CriarProdutoDTO {
   variantes: NovaVarianteDTO[];
 }
 
+/** Campos editáveis de um produto já cadastrado (SKUs e estoque têm rotas próprias). */
+export interface AtualizarProdutoDTO {
+  nome: string;
+  descricao?: string | null;
+  precoBase: number;
+  categoria: string;
+  composicaoTextil?: string | null;
+  /** Só muda quando o lojista envia uma foto nova. */
+  imagemUrl?: string;
+  imagem?: ImagemEnviada;
+}
+
 export interface ImagemEnviada {
   id: string;
   mimeType: string;
@@ -39,6 +51,7 @@ export interface IProdutoRepository {
   findBySku(sku: string): Promise<VarianteProduto | null>;
   findById(id: number): Promise<ProdutoComVariantes | null>;
   save(dados: CriarProdutoDTO): Promise<ProdutoComVariantes>;
+  update(id: number, dados: AtualizarProdutoDTO): Promise<ProdutoComVariantes>;
   findAll(): Promise<ProdutoComVariantes[]>;
   addVariante(produtoId: number, dados: NovaVarianteDTO): Promise<VarianteProduto>;
   updateEstoque(sku: string, novaQuantidade: number): Promise<VarianteProduto>;

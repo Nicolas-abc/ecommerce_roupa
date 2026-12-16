@@ -1,6 +1,7 @@
 import { AppError } from '../errors/appError.js';
 import type { VarianteProduto } from '../generated/prisma/client.js';
 import type {
+  AtualizarProdutoDTO,
   CriarProdutoDTO,
   ImagemArmazenada,
   IProdutoRepository,
@@ -64,6 +65,43 @@ export class ProdutoServiceImpl implements IProdutoService {
     const alertasEstoqueBaixo = produto.variantes.filter((v) => v.quantidadeEstoque <= 3);
 
     return { produto, alertasEstoqueBaixo };
+  }
+
+  async atualizarProduto(id: number, dados: AtualizarProdutoDTO): Promise<ProdutoComVariantes> {
+    if (!Number.isInteger(id) || id <= 0) {
+      throw new AppError('ID do produto inválido.', 400);
+    }
+    if (
+      typeof dados.nome !== 'string' ||
+      dados.nome.trim().length < 2 ||
+      typeof dados.categoria !== 'string' ||
+      dados.categoria.trim().length < 2 ||
+      dados.precoBase == null
+    ) {
+      throw new AppError('Nome, categoria e preço base são obrigatórios.', 400);
+    }
+    const precoBase = Number(dados.precoBase);
+    if (!Number.isFinite(precoBase) || precoBase <= 0) {
+      throw new AppError('O preço base deve ser maior que zero.', 400);
+    }
+
+    const produto = await this.produtoRepository.findById(id);
+    if (!produto || !produto.ativo) {
+      throw new AppError('Produto não encontrado.', 404);
+    }
+
+    const textoOpcional = (valor: unknown) =>
+      typeof valor === 'string' && valor.trim() ? valor.trim() : null;
+
+    return this.produtoRepository.update(id, {
+      nome: dados.nome.trim(),
+      categoria: dados.categoria.trim(),
+      precoBase,
+      descricao: textoOpcional(dados.descricao),
+      composicaoTextil: textoOpcional(dados.composicaoTextil),
+      ...(dados.imagemUrl ? { imagemUrl: dados.imagemUrl } : {}),
+      ...(dados.imagem ? { imagem: dados.imagem } : {}),
+    });
   }
 
   async listarCatalogo(): Promise<ProdutoComVariantes[]> {

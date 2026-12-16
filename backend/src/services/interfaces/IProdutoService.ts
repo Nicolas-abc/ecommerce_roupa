@@ -1,5 +1,6 @@
 import type { VarianteProduto } from '../../generated/prisma/client.js';
 import type {
+  AtualizarProdutoDTO,
   CriarProdutoDTO,
   ImagemArmazenada,
   NovaVarianteDTO,
@@ -13,6 +14,7 @@ export interface ResultadoCriacaoProduto {
 
 export interface IProdutoService {
   salvarProduto(dados: CriarProdutoDTO): Promise<ResultadoCriacaoProduto>;
+  atualizarProduto(id: number, dados: AtualizarProdutoDTO): Promise<ProdutoComVariantes>;
   listarCatalogo(): Promise<ProdutoComVariantes[]>;
   atualizarEstoqueVariante(sku: string, novaQuantidade: number): Promise<VarianteProduto>;
   adicionarVariante(produtoId: number, dados: NovaVarianteDTO): Promise<VarianteProduto>;

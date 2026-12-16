@@ -8,6 +8,7 @@ import { Header } from './components/layout/Header';
 import { NotificationBanner } from './components/layout/NotificationBanner';
 import { ProductModal } from './components/storefront/ProductModal';
 import { VariantModal } from './components/admin/VariantModal';
+import { EditProductModal } from './components/admin/EditProductModal';
 import { CartDrawer } from './components/cart/CartDrawer';
 import { useAppController } from './hooks/useAppController';
 import { useOrderTracking } from './hooks/useOrderTracking';
@@ -19,7 +20,7 @@ export function App() {
   const acompanhamento = useOrderTracking(acompanhamentoAberto);
   const app = useAppController();
   const { abaAtiva, setAbaAtiva, admin } = app;
-  const { login, dashboard, variantModal } = admin;
+  const { login, dashboard, variantModal, editModal } = admin;
 
   return (
     <div className="min-h-screen bg-stone-50 text-stone-900 font-sans">
@@ -85,6 +86,7 @@ export function App() {
         adicionarNaSacola={app.adicionarNaSacola}
       />
       <VariantModal variantModal={variantModal} />
+      <EditProductModal editModal={editModal} />
       <CartDrawer loja={app} />
     </div>
   );

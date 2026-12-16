@@ -4,3 +4,12 @@ export const FALLBACK_IMG =
 export function formatarMoeda(valor: number | string) {
   return Number(valor).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 }
+
+/** Categorias oferecidas no cadastro e na edição de peças. */
+export const CATEGORIAS_PRODUTO = [
+  'Camisas & Tops',
+  'Calças & Alfaiataria',
+  'Vestidos',
+  'Casacos & Blazers',
+  'Acessórios',
+];

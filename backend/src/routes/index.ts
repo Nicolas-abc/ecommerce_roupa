@@ -41,6 +41,7 @@ routes.patch('/trocas/:id/concluir', adminAuth, pedidoController.concluirSolicit
 // Endpoints Protegidos (Exigem x-admin-token)
 routes.get('/pedidos', adminAuth, pedidoController.listar);
 routes.post('/produtos', adminAuth, uploadProductImage.single('imagem'), produtoController.criar);
+routes.patch('/produtos/:id', adminAuth, uploadProductImage.single('imagem'), produtoController.atualizar);
 routes.post('/produtos/:id/variantes', adminAuth, produtoController.adicionarVariante);
 routes.patch('/produtos/variantes/:sku/estoque', adminAuth, produtoController.atualizarEstoque);
 routes.delete('/produtos/:id', adminAuth, produtoController.remover);

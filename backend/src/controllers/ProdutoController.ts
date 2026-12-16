@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { AppError } from '../errors/appError.js';
 import { extensionsByMimeType } from '../middlewares/productImageUpload.js';
-import type { CriarProdutoDTO } from '../repositories/interfaces/IProdutoRepository.js';
+import type { CriarProdutoDTO, ImagemEnviada } from '../repositories/interfaces/IProdutoRepository.js';
 import type { IProdutoService } from '../services/interfaces/IProdutoService.js';
 
 function isValidImageSignature(mimeType: string, data: Buffer): boolean {
@@ -14,6 +14,21 @@ function isValidImageSignature(mimeType: string, data: Buffer): boolean {
   }
   return mimeType === 'image/webp' && data.toString('ascii', 0, 4) === 'RIFF' &&
     data.toString('ascii', 8, 12) === 'WEBP';
+}
+
+/** Valida a foto enviada pelo painel e monta o registro e a URL pública dela. */
+function prepararImagemEnviada(req: Request): { imagem: ImagemEnviada; imagemUrl: string } | undefined {
+  if (!req.file) return undefined;
+  if (!isValidImageSignature(req.file.mimetype, req.file.buffer)) {
+    throw new AppError('O conteúdo do arquivo não corresponde a uma imagem JPG, PNG ou WEBP.', 400);
+  }
+  const id = randomUUID();
+  const publicApiUrl = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`)
+    .replace(/\/+$/, '');
+  return {
+    imagem: { id, mimeType: req.file.mimetype, dados: req.file.buffer },
+    imagemUrl: `${publicApiUrl}/uploads/${id}${extensionsByMimeType[req.file.mimetype]}`,
+  };
 }
 
 const IMAGEM_SALVA = /^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.(jpg|png|webp)$/;
@@ -35,18 +50,9 @@ export class ProdutoController {
         }
       }
 
-      let imagemUrl = dadosRecebidos.imagemUrl;
-      let imagem: CriarProdutoDTO['imagem'];
-      if (req.file) {
-        if (!isValidImageSignature(req.file.mimetype, req.file.buffer)) {
-          throw new AppError('O conteúdo do arquivo não corresponde a uma imagem JPG, PNG ou WEBP.', 400);
-        }
-        const id = randomUUID();
-        imagem = { id, mimeType: req.file.mimetype, dados: req.file.buffer };
-        const publicApiUrl = (process.env.PUBLIC_API_URL || `${req.protocol}://${req.get('host')}`)
-          .replace(/\/+$/, '');
-        imagemUrl = `${publicApiUrl}/uploads/${id}${extensionsByMimeType[req.file.mimetype]}`;
-      }
+      const imagemEnviada = prepararImagemEnviada(req);
+      const imagemUrl = imagemEnviada?.imagemUrl ?? dadosRecebidos.imagemUrl;
+      const imagem = imagemEnviada?.imagem;
 
       const dadosProduto: CriarProdutoDTO = {
         nome: dadosRecebidos.nome,
@@ -128,6 +134,32 @@ export class ProdutoController {
       }
       console.error('Erro ao atualizar estoque:', error);
       return res.status(500).json({ erro: 'Erro interno ao atualizar estoque.' });
+    }
+  };
+
+  atualizar = async (req: Request, res: Response): Promise<Response> => {
+    try {
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        throw new AppError('ID do produto inválido.', 400);
+      }
+      const dadosRecebidos = req.body ?? {};
+      const imagemEnviada = prepararImagemEnviada(req);
+      const produto = await this.produtoService.atualizarProduto(id, {
+        nome: dadosRecebidos.nome,
+        descricao: dadosRecebidos.descricao,
+        precoBase: Number(dadosRecebidos.precoBase),
+        categoria: dadosRecebidos.categoria,
+        composicaoTextil: dadosRecebidos.composicaoTextil,
+        ...(imagemEnviada ? { imagem: imagemEnviada.imagem, imagemUrl: imagemEnviada.imagemUrl } : {}),
+      });
+      return res.status(200).json({ mensagem: 'Produto atualizado.', dados: produto });
+    } catch (error) {
+      if (error instanceof AppError) {
+        return res.status(error.statusCode).json({ erro: error.message });
+      }
+      console.error('Erro ao atualizar produto:', error);
+      return res.status(500).json({ erro: 'Erro interno ao atualizar produto.' });
     }
   };
 

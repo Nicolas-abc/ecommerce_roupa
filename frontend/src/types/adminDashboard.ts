@@ -40,6 +40,7 @@ export interface AdminProductFormModel {
 export interface AdminInventoryModel {
   produtos: Produto[];
   setProdutoParaVariante: Dispatch<SetStateAction<Produto | null>>;
+  setProdutoEmEdicao: Dispatch<SetStateAction<Produto | null>>;
   handleExcluirProduto: (produto: Produto) => void;
   handleAjustarEstoque: (sku: string, novaQuantidade: number) => void;
   formatarMoeda: (valor: number | string) => string;

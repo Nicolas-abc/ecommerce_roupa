@@ -223,6 +223,33 @@ export const api = {
     return handleResponse(res);
   },
 
+  async atualizarProduto(
+    id: number,
+    dados: {
+      nome: string;
+      precoBase: number;
+      categoria: string;
+      composicaoTextil: string;
+      descricao: string;
+    },
+    imagem?: File
+  ): Promise<{ dados: Produto }> {
+    const formData = new FormData();
+    formData.append('nome', dados.nome);
+    formData.append('precoBase', String(dados.precoBase));
+    formData.append('categoria', dados.categoria);
+    formData.append('composicaoTextil', dados.composicaoTextil);
+    formData.append('descricao', dados.descricao);
+    if (imagem) formData.append('imagem', imagem);
+
+    const res = await fetch(`${API_URL}/produtos/${id}`, {
+      method: 'PATCH',
+      headers: { 'x-admin-token': sessionStorage.getItem(TOKEN_KEY) || '' },
+      body: formData,
+    });
+    return handleResponse<{ dados: Produto }>(res);
+  },
+
   async adicionarVariante(
     produtoId: number,
     dados: {

@@ -220,6 +220,27 @@ export function useAdminPanel({
     }
   };
 
+  const [produtoEmEdicao, setProdutoEmEdicao] = useState<Produto | null>(null);
+  const [salvandoEdicao, setSalvandoEdicao] = useState(false);
+
+  const handleSalvarEdicao = async (
+    dados: { nome: string; precoBase: number; categoria: string; composicaoTextil: string; descricao: string },
+    imagem?: File
+  ) => {
+    if (!produtoEmEdicao) return;
+    setSalvandoEdicao(true);
+    try {
+      await api.atualizarProduto(produtoEmEdicao.id, dados, imagem);
+      setProdutoEmEdicao(null);
+      await carregarDados();
+      avisar('ok', `Produto "${dados.nome.trim()}" atualizado.`);
+    } catch (erro: unknown) {
+      avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível salvar as alterações.');
+    } finally {
+      setSalvandoEdicao(false);
+    }
+  };
+
   const handleExcluirProduto = async (produto: Produto) => {
     if (!window.confirm(`Remover "${produto.nome}" do catálogo?`)) return;
     try {
@@ -347,6 +368,7 @@ export function useAdminPanel({
       },
       inventory: {
         produtos,
+        setProdutoEmEdicao,
         setProdutoParaVariante,
         handleExcluirProduto,
         handleAjustarEstoque,
@@ -378,6 +400,13 @@ export function useAdminPanel({
         setPedidoExpandidoId,
         formatarMoeda,
       },
+    },
+    editModal: {
+      produtoEmEdicao,
+      setProdutoEmEdicao,
+      salvandoEdicao,
+      handleSalvarEdicao,
+      avisar,
     },
     variantModal: {
       produtoParaVariante,

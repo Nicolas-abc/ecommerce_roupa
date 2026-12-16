@@ -13,6 +13,9 @@ const repository: IProdutoRepository = {
   async save() {
     throw new Error('save não deve ser chamado neste teste');
   },
+  async update() {
+    throw new Error('update não deve ser chamado neste teste');
+  },
   async findAll() {
     return [];
   },
@@ -105,5 +108,53 @@ test('recusa SKU que já existe no catálogo', async () => {
       variantes: [{ sku: 'CAM-001-M', cor: 'Branco', tamanho: 'M', quantidadeEstoque: 5 }],
     }),
     /já está em uso no catálogo/
+  );
+});
+
+const produtoCadastrado = (ativo = true) =>
+  ({ id: 7, nome: 'Camisa', descricao: null, precoBase: 100, categoria: 'Camisas & Tops', composicaoTextil: null, imagemUrl: 'http://x/foto.jpg', ativo, criadoEm: new Date(), variantes: [] }) as never;
+
+test('edita nome, preço, categoria e textos de um produto ativo', async () => {
+  const chamadas: unknown[] = [];
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async findById() {
+      return produtoCadastrado();
+    },
+    async update(id, dados) {
+      chamadas.push({ id, dados });
+      return produtoCadastrado();
+    },
+  });
+
+  await service.atualizarProduto(7, {
+    nome: '  Camisa Linho  ',
+    precoBase: 129.9,
+    categoria: 'Camisas & Tops',
+    descricao: '   ',
+    composicaoTextil: ' 100% linho ',
+  });
+
+  assert.deepEqual(chamadas, [{
+    id: 7,
+    dados: { nome: 'Camisa Linho', categoria: 'Camisas & Tops', precoBase: 129.9, descricao: null, composicaoTextil: '100% linho' },
+  }]);
+});
+
+test('não edita produto excluído ou com preço inválido', async () => {
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async findById() {
+      return produtoCadastrado(false);
+    },
+  });
+
+  await assert.rejects(
+    service.atualizarProduto(7, { nome: 'Camisa', precoBase: 100, categoria: 'Camisas & Tops' }),
+    /Produto não encontrado/
+  );
+  await assert.rejects(
+    service.atualizarProduto(7, { nome: 'Camisa', precoBase: 0, categoria: 'Camisas & Tops' }),
+    /preço base deve ser maior que zero/
   );
 });

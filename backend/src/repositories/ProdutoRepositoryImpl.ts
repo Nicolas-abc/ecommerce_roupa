@@ -1,6 +1,7 @@
 import { prisma } from '../lib/prisma.js';
 import type { Produto, VarianteProduto } from '../generated/prisma/client.js';
 import type {
+  AtualizarProdutoDTO,
   CriarProdutoDTO,
   ImagemArmazenada,
   IProdutoRepository,
@@ -47,6 +48,29 @@ export class ProdutoRepositoryImpl implements IProdutoRepository {
               imagemUrl: v.imagemUrl ?? null,
             })),
           },
+        },
+        include: { variantes: true },
+      });
+    });
+  }
+
+  async update(id: number, dados: AtualizarProdutoDTO): Promise<ProdutoComVariantes> {
+    const imagem = dados.imagem;
+    return prisma.$transaction(async (tx) => {
+      if (imagem) {
+        await tx.imagemProduto.create({
+          data: { id: imagem.id, mimeType: imagem.mimeType, dados: new Uint8Array(imagem.dados) },
+        });
+      }
+      return tx.produto.update({
+        where: { id },
+        data: {
+          nome: dados.nome,
+          descricao: dados.descricao ?? null,
+          precoBase: dados.precoBase,
+          categoria: dados.categoria,
+          composicaoTextil: dados.composicaoTextil ?? null,
+          ...(dados.imagemUrl ? { imagemUrl: dados.imagemUrl } : {}),
         },
         include: { variantes: true },
       });

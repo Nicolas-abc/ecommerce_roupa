@@ -1,4 +1,5 @@
 import type { AbaAdmin, AdminProductFormModel } from '../../types/adminDashboard';
+import { CATEGORIAS_PRODUTO } from '../../utils/display';
 
 interface ProductFormProps {
   abaAdmin: AbaAdmin;
@@ -68,11 +69,9 @@ export function ProductForm({ abaAdmin, model }: ProductFormProps) {
                       onChange={(e) => setNovaCategoria(e.target.value)}
                       className="w-full px-3 py-2 border border-stone-300 rounded-lg text-sm bg-white"
                     >
-                      <option>Camisas & Tops</option>
-                      <option>Calças & Alfaiataria</option>
-                      <option>Vestidos</option>
-                      <option>Casacos & Blazers</option>
-                      <option>Acessórios</option>
+                      {CATEGORIAS_PRODUTO.map((categoria) => (
+                        <option key={categoria}>{categoria}</option>
+                      ))}
                     </select>
                   </div>
                 </div>
