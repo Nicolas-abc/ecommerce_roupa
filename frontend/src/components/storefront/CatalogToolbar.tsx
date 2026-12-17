@@ -4,6 +4,11 @@ import type { Ordenacao } from '../../hooks/useStorefront';
 import { tomDaCor } from '../../utils/cores';
 import { HeartIcon } from '../ui/HeartIcon';
 
+/** Altura do cabeçalho fixo, publicada pelo Header numa variável CSS. */
+function alturaCabecalho() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--altura-cabecalho')) || 0;
+}
+
 export interface CatalogToolbarProps {
   categorias: string[];
   categoriaFiltro: string;
@@ -47,20 +52,18 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
   } = props;
   const [painelAberto, setPainelAberto] = useState(false);
 
-  // A barra gruda logo abaixo do cabeçalho; marcadorRef fica no lugar original dela
-  // para saber quando ela está "presa" e para onde voltar ao trocar um filtro.
-  const marcadorRef = useRef<HTMLDivElement>(null);
-  const [presa, setPresa] = useState(false);
-  const presaRef = useRef(false);
+  // Quando a barra completa sai da tela, aparece no topo uma faixa fina só com
+  // as categorias e o botão de filtros (a barra em si não gruda, para não cobrir as peças).
+  const barraRef = useRef<HTMLElement>(null);
+  const [compacta, setCompacta] = useState(false);
+  const compactaRef = useRef(false);
   useEffect(() => {
-    const alturaCabecalho = () =>
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--altura-cabecalho')) || 0;
     const verificar = () => {
-      const marcador = marcadorRef.current;
-      if (!marcador) return;
-      const agora = marcador.getBoundingClientRect().top < alturaCabecalho();
-      presaRef.current = agora;
-      setPresa(agora);
+      const barra = barraRef.current;
+      if (!barra) return;
+      const agora = barra.getBoundingClientRect().bottom < alturaCabecalho();
+      compactaRef.current = agora;
+      setCompacta(agora);
     };
     verificar();
     window.addEventListener('scroll', verificar, { passive: true });
@@ -71,15 +74,13 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
     };
   }, []);
 
-  // Com a barra presa e a lista rolada, um filtro novo mostraria o meio da lista:
-  // volta para o começo do resultado, deixando a barra no mesmo lugar.
+  // Filtrar pela faixa com a lista rolada mostraria o meio de uma lista nova:
+  // leva ao começo do resultado, logo abaixo da faixa, que continua visível.
   useEffect(() => {
-    const marcador = marcadorRef.current;
-    if (!presaRef.current || !marcador) return;
-    const alturaCabecalho =
-      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--altura-cabecalho')) || 0;
-    const topo = marcador.getBoundingClientRect().top + window.scrollY - alturaCabecalho;
-    window.scrollTo({ top: topo, behavior: 'smooth' });
+    const barra = barraRef.current;
+    if (!compactaRef.current || !barra) return;
+    const fimDaBarra = barra.getBoundingClientRect().bottom + window.scrollY;
+    window.scrollTo({ top: Math.max(0, fimDaBarra - alturaCabecalho() + 4), behavior: 'smooth' });
   }, [categoriaFiltro, filtroTamanho, filtroCor, somenteFavoritos, ordenacao]);
   const filtrosDePeca = Number(Boolean(filtroTamanho)) + Number(Boolean(filtroCor));
 
@@ -146,12 +147,10 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
 
   return (
     <>
-    <div ref={marcadorRef} aria-hidden="true" />
     <section
+      ref={barraRef}
       aria-label="Categorias e filtros"
-      className={`sticky top-[var(--altura-cabecalho,4rem)] z-20 mb-8 rounded-2xl border border-stone-200 bg-white transition-shadow ${
-        presa ? 'shadow-lg shadow-stone-900/10' : 'shadow-sm'
-      }`}
+      className="mb-8 rounded-2xl border border-stone-200 bg-white shadow-sm"
     >
       {/* Categorias: uma linha só, que desliza no celular */}
       <div className="flex gap-2 overflow-x-auto px-4 sm:px-5 pt-4 pb-3 border-b border-stone-100 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -256,6 +255,104 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
         </PainelFiltros>
       )}
     </section>
+
+    {compacta && (
+      <div className="fixed inset-x-0 top-[var(--altura-cabecalho,4rem)] z-20 pointer-events-none motion-safe:animate-aparecer">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 pt-2">
+          <div
+            role="region"
+            aria-label="Categorias e filtros (atalho)"
+            className="pointer-events-auto flex flex-col md:flex-row md:items-center gap-1.5 p-1.5 rounded-2xl md:rounded-full border border-stone-200/80 bg-white/90 backdrop-blur shadow-sm"
+          >
+            <div className="flex flex-1 min-w-0 gap-1 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+              {categorias.map((categoria) => {
+                const ativa = categoriaFiltro === categoria;
+                return (
+                  <button
+                    key={categoria}
+                    type="button"
+                    aria-pressed={ativa}
+                    onClick={() => setCategoriaFiltro(categoria)}
+                    className={`shrink-0 h-8 px-3 rounded-full text-[11px] uppercase tracking-wider transition ${
+                      ativa ? 'bg-amber-800 text-white' : 'text-stone-600 hover:bg-amber-50 hover:text-amber-900'
+                    }`}
+                  >
+                    {categoria}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-1.5 md:shrink-0">
+              {/* Computador: tamanhos e cor direto na faixa */}
+              {tamanhosDisponiveis.length > 0 && (
+                <div className="hidden md:flex items-center gap-1 pl-2 border-l border-stone-200" aria-label="Tamanho" role="group">
+                  {tamanhosDisponiveis.map((tamanho) => {
+                    const ativo = filtroTamanho === tamanho;
+                    const vazio = (contagemTamanhos[tamanho] ?? 0) === 0 && !ativo;
+                    return (
+                      <button
+                        key={tamanho}
+                        type="button"
+                        aria-pressed={ativo}
+                        disabled={vazio}
+                        title={`Tamanho ${tamanho}`}
+                        onClick={() => setFiltroTamanho(ativo ? '' : tamanho)}
+                        className={`min-w-8 h-8 px-2 rounded-full border text-[11px] font-medium transition disabled:opacity-30 disabled:cursor-not-allowed ${
+                          ativo ? 'border-amber-800 bg-amber-800 text-white' : 'border-stone-200 bg-white text-stone-700 hover:border-amber-700'
+                        }`}
+                      >
+                        {tamanho}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+              {coresDisponiveis.length > 0 && (
+                <div className="hidden md:block">
+                  <SeletorCor
+                    cores={coresDisponiveis}
+                    contagem={contagemCores}
+                    filtroCor={filtroCor}
+                    setFiltroCor={setFiltroCor}
+                    larguraTotal={false}
+                    pequeno
+                  />
+                </div>
+              )}
+
+              {/* Celular: tamanho e cor ficam na janela de filtros */}
+              <button
+                type="button"
+                onClick={() => setPainelAberto(true)}
+                className={`md:hidden shrink-0 flex items-center gap-1.5 h-8 px-3 rounded-full border text-xs transition ${
+                  filtrosDePeca > 0 ? 'border-amber-800 bg-amber-50 text-amber-900' : 'border-stone-200 bg-white text-stone-700'
+                }`}
+              >
+                <svg aria-hidden="true" viewBox="0 0 20 20" className="w-3.5 h-3.5">
+                  <path d="M3 5h14M6 10h8M8.5 15h3" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+                </svg>
+                Filtros
+                {filtrosDePeca > 0 && (
+                  <span className="rounded-full bg-amber-800 text-white px-1.5 text-[10px]">{filtrosDePeca}</span>
+                )}
+              </button>
+
+              <div className="flex-1 md:flex-none min-w-0">
+                <SeletorOrdenacao ordenacao={ordenacao} setOrdenacao={setOrdenacao} larguraTotal pequeno />
+              </div>
+              <BotaoFavoritos
+                ativo={somenteFavoritos}
+                total={totalFavoritos}
+                alternar={() => setSomenteFavoritos((atual) => !atual)}
+                compacto
+                pequeno
+              />
+            </div>
+          </div>
+        </div>
+      </div>
+    )}
     </>
   );
 }
@@ -280,20 +377,22 @@ function SeletorCor({
   filtroCor,
   setFiltroCor,
   larguraTotal,
+  pequeno = false,
 }: {
   cores: string[];
   contagem: Record<string, number>;
   filtroCor: string;
   setFiltroCor: Dispatch<SetStateAction<string>>;
   larguraTotal: boolean;
+  pequeno?: boolean;
 }) {
   const tom = filtroCor ? tomDaCor(filtroCor) : null;
   return (
-    <label className={`relative flex items-center ${larguraTotal ? 'w-full' : 'w-56'}`}>
+    <label className={`relative flex items-center ${larguraTotal ? 'w-full' : pequeno ? 'w-44' : 'w-56'}`}>
       <span className="sr-only">Filtrar por cor</span>
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute left-3 w-5 h-5 rounded-full border border-black/10 shadow-inner"
+        className={`pointer-events-none absolute rounded-full border border-black/10 shadow-inner ${pequeno ? 'left-2.5 w-4 h-4' : 'left-3 w-5 h-5'}`}
         style={{
           background: filtroCor
             ? tom ?? 'linear-gradient(135deg, #e7e5e4, #a8a29e)'
@@ -304,7 +403,7 @@ function SeletorCor({
         aria-label="Filtrar por cor"
         value={filtroCor}
         onChange={(e) => setFiltroCor(e.target.value)}
-        className={`w-full appearance-none h-11 pl-11 pr-9 rounded-full border text-sm bg-white transition focus:outline-none focus:ring-2 focus:ring-amber-700/30 ${
+        className={`w-full appearance-none rounded-full border bg-white ${pequeno ? 'h-8 pl-8 pr-7 text-xs' : 'h-11 pl-11 pr-9 text-sm'} transition focus:outline-none focus:ring-2 focus:ring-amber-700/30 ${
           filtroCor ? 'border-amber-800 text-amber-900 font-medium' : 'border-stone-200 text-stone-700 hover:border-amber-700'
         }`}
       >
@@ -329,10 +428,12 @@ function SeletorOrdenacao({
   ordenacao,
   setOrdenacao,
   larguraTotal = false,
+  pequeno = false,
 }: {
   ordenacao: Ordenacao;
   setOrdenacao: Dispatch<SetStateAction<Ordenacao>>;
   larguraTotal?: boolean;
+  pequeno?: boolean;
 }) {
   return (
     <label className={`relative flex items-center ${larguraTotal ? 'w-full' : ''}`}>
@@ -341,7 +442,7 @@ function SeletorOrdenacao({
         aria-label="Ordenar peças"
         value={ordenacao}
         onChange={(e) => setOrdenacao(e.target.value as Ordenacao)}
-        className={`appearance-none h-10 pl-9 pr-9 rounded-full border text-xs bg-white transition focus:outline-none focus:ring-2 focus:ring-amber-700/30 ${
+        className={`appearance-none ${pequeno ? 'h-8 pl-8 pr-7' : 'h-10 pl-9 pr-9'} rounded-full border text-xs bg-white transition focus:outline-none focus:ring-2 focus:ring-amber-700/30 ${
           larguraTotal ? 'w-full' : ''
         } ${ordenacao !== 'destaques' ? 'border-amber-800 text-amber-900 font-medium' : 'border-stone-200 text-stone-700 hover:border-amber-700'}`}
       >
@@ -367,11 +468,13 @@ function BotaoFavoritos({
   total,
   alternar,
   compacto = false,
+  pequeno = false,
 }: {
   ativo: boolean;
   total: number;
   alternar: () => void;
   compacto?: boolean;
+  pequeno?: boolean;
 }) {
   return (
     <button
@@ -379,7 +482,7 @@ function BotaoFavoritos({
       aria-pressed={ativo}
       aria-label={`Mostrar só favoritos (${total})`}
       onClick={alternar}
-      className={`flex items-center gap-1.5 h-10 ${compacto ? 'px-3' : 'px-4'} rounded-full border text-xs transition active:scale-95 ${
+      className={`shrink-0 flex items-center gap-1.5 ${pequeno ? 'h-8' : 'h-10'} ${compacto ? 'px-3' : 'px-4'} rounded-full border text-xs transition active:scale-95 ${
         ativo
           ? 'border-rose-600 bg-rose-50 text-rose-700 font-medium'
           : 'border-stone-200 bg-white text-stone-700 hover:border-rose-400 hover:text-rose-700'
