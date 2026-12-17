@@ -63,7 +63,7 @@ export function ExchangePortal(props: ExchangePortalProps) {
                 className="w-full px-3.5 py-2.5 border border-stone-300 rounded-lg text-sm" />
             </div>
             <button type="button" onClick={() => void buscarPedidoParaPosVenda()} disabled={buscandoPedidoTroca}
-              className="w-full py-2.5 border border-stone-300 rounded-lg text-xs uppercase tracking-widest disabled:opacity-50">
+              className="w-full py-3 rounded-lg bg-amber-800 text-white text-xs uppercase tracking-widest font-medium shadow-sm hover:bg-amber-900 active:scale-[0.98] transition disabled:opacity-60 disabled:active:scale-100">
               {buscandoPedidoTroca ? 'Buscando pedido...' : 'Localizar pedido e seus itens'}
             </button>
 
