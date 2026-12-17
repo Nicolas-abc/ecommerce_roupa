@@ -1,4 +1,4 @@
-import type { Dispatch, SetStateAction } from 'react';
+import { useEffect, useRef, type Dispatch, type SetStateAction } from 'react';
 import type { AbaAtiva, ItemSacola } from '../../types/app';
 
 interface HeaderProps {
@@ -13,8 +13,23 @@ interface HeaderProps {
 /** Cabeçalho inteligente: vitrine pública ou sessão do lojista. */
 export function Header({ abaAtiva, setAbaAtiva, adminLogado, setAcompanhamentoAberto, setSacolaAberta, sacola }: HeaderProps) {
   const totalItensSacola = sacola.reduce((total, item) => total + item.quantidade, 0);
+
+  // Publica a altura do cabeçalho (muda entre celular e computador) para o que
+  // gruda logo abaixo dele, como a barra de filtros da vitrine.
+  const cabecalhoRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const cabecalho = cabecalhoRef.current;
+    if (!cabecalho) return;
+    const publicar = () =>
+      document.documentElement.style.setProperty('--altura-cabecalho', `${cabecalho.offsetHeight}px`);
+    publicar();
+    const observador = new ResizeObserver(publicar);
+    observador.observe(cabecalho);
+    return () => observador.disconnect();
+  }, []);
+
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
+    <header ref={cabecalhoRef} className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2">
         <div className="flex items-center gap-8">
           <button

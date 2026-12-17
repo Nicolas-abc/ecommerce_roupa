@@ -1,4 +1,5 @@
-import { useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
+import { createPortal } from 'react-dom';
 import type { Ordenacao } from '../../hooks/useStorefront';
 import { tomDaCor } from '../../utils/cores';
 import { HeartIcon } from '../ui/HeartIcon';
@@ -45,6 +46,41 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
     totalPecas, algumFiltroAtivo, limparFiltros, carregando,
   } = props;
   const [painelAberto, setPainelAberto] = useState(false);
+
+  // A barra gruda logo abaixo do cabeçalho; marcadorRef fica no lugar original dela
+  // para saber quando ela está "presa" e para onde voltar ao trocar um filtro.
+  const marcadorRef = useRef<HTMLDivElement>(null);
+  const [presa, setPresa] = useState(false);
+  const presaRef = useRef(false);
+  useEffect(() => {
+    const alturaCabecalho = () =>
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--altura-cabecalho')) || 0;
+    const verificar = () => {
+      const marcador = marcadorRef.current;
+      if (!marcador) return;
+      const agora = marcador.getBoundingClientRect().top < alturaCabecalho();
+      presaRef.current = agora;
+      setPresa(agora);
+    };
+    verificar();
+    window.addEventListener('scroll', verificar, { passive: true });
+    window.addEventListener('resize', verificar);
+    return () => {
+      window.removeEventListener('scroll', verificar);
+      window.removeEventListener('resize', verificar);
+    };
+  }, []);
+
+  // Com a barra presa e a lista rolada, um filtro novo mostraria o meio da lista:
+  // volta para o começo do resultado, deixando a barra no mesmo lugar.
+  useEffect(() => {
+    const marcador = marcadorRef.current;
+    if (!presaRef.current || !marcador) return;
+    const alturaCabecalho =
+      parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--altura-cabecalho')) || 0;
+    const topo = marcador.getBoundingClientRect().top + window.scrollY - alturaCabecalho;
+    window.scrollTo({ top: topo, behavior: 'smooth' });
+  }, [categoriaFiltro, filtroTamanho, filtroCor, somenteFavoritos, ordenacao]);
   const filtrosDePeca = Number(Boolean(filtroTamanho)) + Number(Boolean(filtroCor));
 
   const etiquetasAtivas = [
@@ -109,9 +145,13 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
   };
 
   return (
+    <>
+    <div ref={marcadorRef} aria-hidden="true" />
     <section
       aria-label="Categorias e filtros"
-      className="mb-8 rounded-2xl border border-stone-200 bg-white shadow-sm"
+      className={`sticky top-[var(--altura-cabecalho,4rem)] z-20 mb-8 rounded-2xl border border-stone-200 bg-white transition-shadow ${
+        presa ? 'shadow-lg shadow-stone-900/10' : 'shadow-sm'
+      }`}
     >
       {/* Categorias: uma linha só, que desliza no celular */}
       <div className="flex gap-2 overflow-x-auto px-4 sm:px-5 pt-4 pb-3 border-b border-stone-100 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -216,6 +256,7 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
         </PainelFiltros>
       )}
     </section>
+    </>
   );
 }
 
@@ -371,7 +412,7 @@ function PainelFiltros({
     return () => window.removeEventListener('keydown', aoTeclar);
   }, [fechar]);
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 bg-black/40 flex items-end md:hidden motion-safe:animate-aparecer"
       onClick={(evento) => {
@@ -410,6 +451,7 @@ function PainelFiltros({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
