@@ -1,7 +1,7 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Produto, VarianteProduto } from '../services/api';
 import { ProductCard } from '../components/storefront/ProductCard';
-import { HeartIcon } from '../components/ui/HeartIcon';
+import { CatalogToolbar } from '../components/storefront/CatalogToolbar';
 import type { Ordenacao } from '../hooks/useStorefront';
 
 interface StorefrontPageProps {
@@ -9,6 +9,7 @@ interface StorefrontPageProps {
   busca: string;
   setBusca: Dispatch<SetStateAction<string>>;
   categorias: string[];
+  contagemCategorias: Record<string, number>;
   categoriaFiltro: string;
   setCategoriaFiltro: Dispatch<SetStateAction<string>>;
   carregando: boolean;
@@ -36,8 +37,6 @@ interface StorefrontPageProps {
   alternarFavorito: (produtoId: number) => void;
 }
 
-const SELECT_FILTRO =
-  'px-3 py-2 md:py-1.5 rounded-full border border-stone-200 bg-white text-xs text-stone-700 hover:border-stone-400 focus:outline-none focus:border-stone-500 transition';
 
 export function StorefrontPage(props: StorefrontPageProps) {
   const {
@@ -45,6 +44,7 @@ export function StorefrontPage(props: StorefrontPageProps) {
     busca,
     setBusca,
     categorias,
+    contagemCategorias,
     categoriaFiltro,
     setCategoriaFiltro,
     carregando,
@@ -114,91 +114,27 @@ export function StorefrontPage(props: StorefrontPageProps) {
             </div>
           </section>
 
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            {categorias.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => setCategoriaFiltro(cat)}
-                className={`px-4 py-2 md:py-1.5 rounded-full text-xs uppercase tracking-wider transition active:scale-95 ${
-                  categoriaFiltro === cat
-                    ? 'bg-stone-900 text-white'
-                    : 'bg-white border border-stone-200 text-stone-600 hover:border-stone-400'
-                }`}
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-
-          {/* No celular a barra desliza para o lado; no computador quebra linha normalmente. */}
-          <div
-            className="-mx-4 px-4 md:mx-0 md:px-0 flex md:flex-wrap items-center gap-2 mb-8 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>*]:shrink-0"
-            aria-label="Ordenar e filtrar peças"
-          >
-            <select
-              aria-label="Ordenar peças"
-              value={ordenacao}
-              onChange={(e) => setOrdenacao(e.target.value as Ordenacao)}
-              className={SELECT_FILTRO}
-            >
-              <option value="destaques">Ordenar: destaques</option>
-              <option value="menor-preco">Menor preço</option>
-              <option value="maior-preco">Maior preço</option>
-              <option value="novidades">Novidades</option>
-            </select>
-            {tamanhosDisponiveis.length > 0 && (
-              <select
-                aria-label="Filtrar por tamanho"
-                value={filtroTamanho}
-                onChange={(e) => setFiltroTamanho(e.target.value)}
-                className={`${SELECT_FILTRO} ${filtroTamanho ? 'border-stone-900 text-stone-900 font-medium' : ''}`}
-              >
-                <option value="">Tamanho: todos</option>
-                {tamanhosDisponiveis.map((tamanho) => (
-                  <option key={tamanho} value={tamanho}>Tamanho {tamanho}</option>
-                ))}
-              </select>
-            )}
-            {coresDisponiveis.length > 1 && (
-              <select
-                aria-label="Filtrar por cor"
-                value={filtroCor}
-                onChange={(e) => setFiltroCor(e.target.value)}
-                className={`${SELECT_FILTRO} ${filtroCor ? 'border-stone-900 text-stone-900 font-medium' : ''}`}
-              >
-                <option value="">Cor: todas</option>
-                {coresDisponiveis.map((cor) => (
-                  <option key={cor} value={cor}>{cor}</option>
-                ))}
-              </select>
-            )}
-            <button
-              type="button"
-              aria-pressed={somenteFavoritos}
-              onClick={() => setSomenteFavoritos((atual) => !atual)}
-              className={`flex items-center gap-1.5 px-3 py-2 md:py-1.5 rounded-full border text-xs transition active:scale-95 ${
-                somenteFavoritos
-                  ? 'border-rose-600 bg-rose-50 text-rose-700 font-medium'
-                  : 'border-stone-200 bg-white text-stone-700 hover:border-stone-400'
-              }`}
-            >
-              <HeartIcon preenchido={somenteFavoritos} className="w-3.5 h-3.5" />
-              Favoritos ({favoritos.length})
-            </button>
-            {algumFiltroAtivo && !carregando && (
-              <span className="text-xs text-stone-500 ml-1 whitespace-nowrap">
-                {produtosFiltrados.length} {produtosFiltrados.length === 1 ? 'peça' : 'peças'}
-                <span aria-hidden="true"> · </span>
-                <button
-                  type="button"
-                  onClick={limparFiltros}
-                  className="py-2 -my-2 underline underline-offset-2 hover:text-stone-900"
-                >
-                  Limpar filtros
-                </button>
-              </span>
-            )}
-          </div>
+          <CatalogToolbar
+            categorias={categorias}
+            categoriaFiltro={categoriaFiltro}
+            setCategoriaFiltro={setCategoriaFiltro}
+            contagemCategorias={contagemCategorias}
+            ordenacao={ordenacao}
+            setOrdenacao={setOrdenacao}
+            filtroTamanho={filtroTamanho}
+            setFiltroTamanho={setFiltroTamanho}
+            filtroCor={filtroCor}
+            setFiltroCor={setFiltroCor}
+            somenteFavoritos={somenteFavoritos}
+            setSomenteFavoritos={setSomenteFavoritos}
+            totalFavoritos={favoritos.length}
+            tamanhosDisponiveis={tamanhosDisponiveis}
+            coresDisponiveis={coresDisponiveis}
+            totalPecas={produtosFiltrados.length}
+            algumFiltroAtivo={algumFiltroAtivo}
+            limparFiltros={limparFiltros}
+            carregando={carregando}
+          />
 
           {carregando ? (
             <p className="text-stone-500 text-sm">Carregando coleção...</p>
@@ -219,7 +155,7 @@ export function StorefrontPage(props: StorefrontPageProps) {
                 <button
                   type="button"
                   onClick={limparFiltros}
-                  className="mt-4 px-4 py-2 rounded-full border border-stone-300 text-xs uppercase tracking-wider text-stone-700 hover:border-stone-900 transition"
+                  className="mt-4 px-5 py-2.5 rounded-full bg-amber-800 text-white text-xs uppercase tracking-wider hover:bg-amber-900 active:scale-95 transition"
                 >
                   Ver todas as peças
                 </button>
@@ -239,9 +175,9 @@ export function StorefrontPage(props: StorefrontPageProps) {
                         <button
                           type="button"
                           onClick={() => setCategoriaFiltro(categoria)}
-                          className="py-2 -my-2 text-xs text-stone-500 underline underline-offset-2 hover:text-stone-900"
+                          className="py-2 -my-2 text-xs font-medium text-amber-800 hover:text-amber-950"
                         >
-                          Ver todos
+                          Ver todos →
                         </button>
                       </div>
                       <div className="-mx-4 px-4 scroll-px-4 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">

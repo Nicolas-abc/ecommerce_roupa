@@ -122,6 +122,11 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
     () => ['Todas', ...new Set(produtos.map((produto) => produto.categoria))],
     [produtos]
   );
+  const contagemCategorias = useMemo(() => {
+    const contagem: Record<string, number> = { Todas: produtos.length };
+    for (const produto of produtos) contagem[produto.categoria] = (contagem[produto.categoria] ?? 0) + 1;
+    return contagem;
+  }, [produtos]);
 
   // Tamanhos e cores oferecidos nos filtros: só os que têm estoque em alguma peça.
   const tamanhosDisponiveis = useMemo(
@@ -394,6 +399,7 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
     setBusca,
     categorias,
     produtosFiltrados,
+    contagemCategorias,
     ordenacao,
     setOrdenacao,
     filtroTamanho,
