@@ -1,1 +1,35 @@
 @import "tailwindcss";
+
+/* Animações da vitrine. Os componentes usam motion-safe:, então quem pede
+   "reduzir movimento" no sistema não vê nenhuma delas. */
+@theme {
+  --animate-surgir: surgir 0.45s ease-out both;
+  --animate-pulo: pulo 0.45s ease-out;
+  --animate-aparecer: aparecer 0.2s ease-out both;
+  --animate-abrir-modal: abrir-modal 0.25s ease-out both;
+  --animate-coracao: coracao 0.35s ease-out;
+
+  @keyframes surgir {
+    from { opacity: 0; transform: translateY(14px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes pulo {
+    0% { transform: scale(1); }
+    35% { transform: scale(1.25); }
+    70% { transform: scale(0.95); }
+    100% { transform: scale(1); }
+  }
+  @keyframes aparecer {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes abrir-modal {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes coracao {
+    0% { transform: scale(1); }
+    40% { transform: scale(1.35); }
+    100% { transform: scale(1); }
+  }
+}

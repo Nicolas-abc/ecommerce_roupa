@@ -12,6 +12,7 @@ interface HeaderProps {
 
 /** Cabeçalho inteligente: vitrine pública ou sessão do lojista. */
 export function Header({ abaAtiva, setAbaAtiva, adminLogado, setAcompanhamentoAberto, setSacolaAberta, sacola }: HeaderProps) {
+  const totalItensSacola = sacola.reduce((total, item) => total + item.quantidade, 0);
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 md:py-0 md:h-16 flex flex-wrap md:flex-nowrap items-center justify-between gap-y-2">
@@ -81,9 +82,17 @@ export function Header({ abaAtiva, setAbaAtiva, adminLogado, setAcompanhamentoAb
         <div className="flex items-center gap-3">
           <button
             onClick={() => setSacolaAberta(true)}
-            className="px-4 py-2 rounded-full bg-stone-900 text-white text-xs uppercase tracking-wider font-medium hover:bg-stone-800 transition"
+            className="px-4 py-2 rounded-full bg-stone-900 text-white text-xs uppercase tracking-wider font-medium hover:bg-stone-800 active:scale-95 transition"
           >
-            Sacola ({sacola.reduce((s, i) => s + i.quantidade, 0)})
+            Sacola (
+            <span
+              // A key muda junto com a quantidade e reinicia o "pulo" a cada peça adicionada.
+              key={totalItensSacola}
+              className={`inline-block ${totalItensSacola > 0 ? 'motion-safe:animate-pulo' : ''}`}
+            >
+              {totalItensSacola}
+            </span>
+            )
           </button>
         </div>
 

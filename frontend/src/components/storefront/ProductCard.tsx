@@ -1,5 +1,6 @@
 import type { Dispatch, SetStateAction } from 'react';
 import type { Produto, VarianteProduto } from '../../services/api';
+import { HeartIcon } from '../ui/HeartIcon';
 
 interface ProductCardProps {
   produto: Produto;
@@ -9,6 +10,10 @@ interface ProductCardProps {
   adicionarNaSacola: (produto: Produto) => void;
   fallbackImage: string;
   formatarMoeda: (valor: number | string) => string;
+  ehFavorito: (produtoId: number) => boolean;
+  alternarFavorito: (produtoId: number) => void;
+  /** Posição na lista, usada para escalonar a animação de entrada. */
+  indice?: number;
   /** Classes extras do card (ex.: largura fixa nas fileiras deslizantes do celular). */
   className?: string;
 }
@@ -22,8 +27,12 @@ export function ProductCard({
   adicionarNaSacola,
   fallbackImage,
   formatarMoeda,
+  ehFavorito,
+  alternarFavorito,
+  indice = 0,
   className = '',
 }: ProductCardProps) {
+  const favorito = ehFavorito(produto.id);
   const varianteAtiva = obterVarianteAtiva(produto);
   const coresDisponiveis = Array.from(
     new Set(produto.variantes.map((v) => v.cor))
@@ -35,7 +44,8 @@ export function ProductCard({
 
   return (
     <article
-      className={`group bg-white border border-stone-200 rounded-xl overflow-hidden flex flex-col justify-between hover:shadow-md transition ${className}`}
+      style={{ animationDelay: `${Math.min(indice, 8) * 50}ms` }}
+      className={`group bg-white border border-stone-200 rounded-xl overflow-hidden flex flex-col justify-between transition duration-300 hover:shadow-lg md:hover:-translate-y-1 motion-safe:animate-surgir ${className}`}
     >
       <div>
         <div
@@ -50,6 +60,25 @@ export function ProductCard({
             }}
             className="w-full h-full object-cover group-hover:scale-105 transition duration-500"
           />
+          <button
+            type="button"
+            aria-pressed={favorito}
+            aria-label={favorito ? `Remover ${produto.nome} dos favoritos` : `Adicionar ${produto.nome} aos favoritos`}
+            onClick={(evento) => {
+              evento.stopPropagation();
+              alternarFavorito(produto.id);
+            }}
+            className={`absolute bottom-1 right-1 sm:bottom-2 sm:right-2 p-2 rounded-full bg-white/85 backdrop-blur shadow-sm transition hover:bg-white active:scale-90 ${
+              favorito ? 'text-rose-600' : 'text-stone-500 hover:text-rose-600'
+            }`}
+          >
+            <HeartIcon
+              preenchido={favorito}
+              // A key reinicia a animação a cada clique.
+              key={favorito ? 'sim' : 'nao'}
+              className={`w-4 h-4 sm:w-5 sm:h-5 ${favorito ? 'motion-safe:animate-coracao' : ''}`}
+            />
+          </button>
           <span className="absolute top-2 left-2 sm:top-3 sm:left-3 bg-white/90 backdrop-blur px-2 py-0.5 sm:px-2.5 sm:py-1 rounded text-[10px] sm:text-[11px] uppercase tracking-wider text-stone-700">
             {produto.categoria}
           </span>
@@ -95,7 +124,7 @@ export function ProductCard({
                       [produto.id]: { cor, tamanho: undefined },
                     }))
                   }
-                  className={`px-2.5 py-2 md:py-1 rounded text-xs border transition ${
+                  className={`px-2.5 py-2 md:py-1 rounded text-xs border transition active:scale-95 ${
                     corSelecionada === cor
                       ? 'border-stone-900 bg-stone-900 text-white'
                       : 'border-stone-200 text-stone-700 hover:border-stone-400'
@@ -135,7 +164,7 @@ export function ProductCard({
                         [produto.id]: { cor: corSelecionada, tamanho: v.tamanho },
                       }))
                     }
-                    className={`w-10 h-9 rounded text-xs font-medium border transition ${
+                    className={`w-10 h-9 rounded text-xs font-medium border transition active:scale-95 ${
                       esgotado
                         ? 'border-stone-100 bg-stone-50 text-stone-300 line-through cursor-not-allowed'
                         : selecionado
@@ -157,7 +186,7 @@ export function ProductCard({
           type="button"
           disabled={!varianteAtiva || varianteAtiva.quantidadeEstoque <= 0}
           onClick={() => adicionarNaSacola(produto)}
-          className="w-full py-2.5 rounded-lg bg-stone-900 text-white text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-medium hover:bg-stone-800 disabled:bg-stone-300 transition"
+          className="w-full py-2.5 rounded-lg bg-stone-900 text-white text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-medium hover:bg-stone-800 active:scale-[0.98] disabled:bg-stone-300 disabled:active:scale-100 transition"
         >
           {!varianteAtiva || varianteAtiva.quantidadeEstoque <= 0
             ? 'Esgotado'

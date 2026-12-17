@@ -1,6 +1,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { api, type Pedido, type Produto, type VarianteProduto } from '../services/api';
 import type { ItemSacola } from '../types/app';
+import { useFavoritos } from './useFavoritos';
+
+export type Ordenacao = 'destaques' | 'menor-preco' | 'maior-preco' | 'novidades';
+
+/** Ordem natural dos tamanhos nos filtros (os desconhecidos vão para o fim, em ordem alfabética). */
+const ORDEM_TAMANHOS = ['PP', 'P', 'M', 'G', 'GG', 'Único'];
+const posicaoTamanho = (tamanho: string) => {
+  const posicao = ORDEM_TAMANHOS.indexOf(tamanho);
+  return posicao === -1 ? ORDEM_TAMANHOS.length : posicao;
+};
 
 interface UseStorefrontOptions {
   produtos: Produto[];
@@ -19,6 +29,11 @@ type RespostaViaCep = {
 export function useStorefront({ produtos, avisar, carregarDados }: UseStorefrontOptions) {
   const [categoriaFiltro, setCategoriaFiltro] = useState('Todas');
   const [busca, setBusca] = useState('');
+  const [ordenacao, setOrdenacao] = useState<Ordenacao>('destaques');
+  const [filtroTamanho, setFiltroTamanho] = useState('');
+  const [filtroCor, setFiltroCor] = useState('');
+  const [somenteFavoritos, setSomenteFavoritos] = useState(false);
+  const { favoritos, ehFavorito, alternarFavorito } = useFavoritos();
   const [selecaoCard, setSelecaoCard] = useState<
     Record<number, { cor?: string; tamanho?: string }>
   >({});
@@ -108,9 +123,25 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
     [produtos]
   );
 
+  // Tamanhos e cores oferecidos nos filtros: só os que têm estoque em alguma peça.
+  const tamanhosDisponiveis = useMemo(
+    () =>
+      [...new Set(produtos.flatMap((produto) =>
+        produto.variantes.filter((variante) => variante.quantidadeEstoque > 0).map((variante) => variante.tamanho)
+      ))].sort((a, b) => posicaoTamanho(a) - posicaoTamanho(b) || a.localeCompare(b)),
+    [produtos]
+  );
+  const coresDisponiveis = useMemo(
+    () =>
+      [...new Set(produtos.flatMap((produto) =>
+        produto.variantes.filter((variante) => variante.quantidadeEstoque > 0).map((variante) => variante.cor)
+      ))].sort((a, b) => a.localeCompare(b)),
+    [produtos]
+  );
+
   const produtosFiltrados = useMemo(() => {
     const termo = busca.toLowerCase().trim();
-    return produtos.filter((produto) => {
+    const filtrados = produtos.filter((produto) => {
       const correspondeCategoria =
         categoriaFiltro === 'Todas' || produto.categoria === categoriaFiltro;
       const correspondeBusca =
@@ -118,9 +149,37 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
         produto.nome.toLowerCase().includes(termo) ||
         (produto.composicaoTextil || '').toLowerCase().includes(termo) ||
         produto.categoria.toLowerCase().includes(termo);
-      return correspondeCategoria && correspondeBusca;
+      // Tamanho e cor contam juntos: precisa existir uma variante com os dois e com estoque.
+      const correspondeVariante =
+        (!filtroTamanho && !filtroCor) ||
+        produto.variantes.some(
+          (variante) =>
+            variante.quantidadeEstoque > 0 &&
+            (!filtroTamanho || variante.tamanho === filtroTamanho) &&
+            (!filtroCor || variante.cor === filtroCor)
+        );
+      const correspondeFavorito = !somenteFavoritos || favoritos.includes(produto.id);
+      return correspondeCategoria && correspondeBusca && correspondeVariante && correspondeFavorito;
     });
-  }, [produtos, categoriaFiltro, busca]);
+
+    if (ordenacao === 'destaques') return filtrados;
+    return [...filtrados].sort((a, b) => {
+      if (ordenacao === 'menor-preco') return Number(a.precoBase) - Number(b.precoBase);
+      if (ordenacao === 'maior-preco') return Number(b.precoBase) - Number(a.precoBase);
+      return new Date(b.criadoEm).getTime() - new Date(a.criadoEm).getTime();
+    });
+  }, [produtos, categoriaFiltro, busca, filtroTamanho, filtroCor, somenteFavoritos, favoritos, ordenacao]);
+
+  const filtrosExtrasAtivos =
+    ordenacao !== 'destaques' || Boolean(filtroTamanho) || Boolean(filtroCor) || somenteFavoritos;
+  const limparFiltros = () => {
+    setCategoriaFiltro('Todas');
+    setBusca('');
+    setOrdenacao('destaques');
+    setFiltroTamanho('');
+    setFiltroCor('');
+    setSomenteFavoritos(false);
+  };
 
   const obterVarianteAtiva = (produto: Produto): VarianteProduto | undefined => {
     const selecao = selecaoCard[produto.id] || {};
@@ -335,6 +394,21 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
     setBusca,
     categorias,
     produtosFiltrados,
+    ordenacao,
+    setOrdenacao,
+    filtroTamanho,
+    setFiltroTamanho,
+    filtroCor,
+    setFiltroCor,
+    somenteFavoritos,
+    setSomenteFavoritos,
+    tamanhosDisponiveis,
+    coresDisponiveis,
+    filtrosExtrasAtivos,
+    limparFiltros,
+    favoritos,
+    ehFavorito,
+    alternarFavorito,
     obterVarianteAtiva,
     selecaoCard,
     setSelecaoCard,

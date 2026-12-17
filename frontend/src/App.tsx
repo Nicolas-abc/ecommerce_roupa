@@ -49,6 +49,21 @@ export function App() {
         adicionarNaSacola={app.adicionarNaSacola}
         fallbackImage={FALLBACK_IMG}
         formatarMoeda={formatarMoeda}
+        ordenacao={app.ordenacao}
+        setOrdenacao={app.setOrdenacao}
+        filtroTamanho={app.filtroTamanho}
+        setFiltroTamanho={app.setFiltroTamanho}
+        filtroCor={app.filtroCor}
+        setFiltroCor={app.setFiltroCor}
+        somenteFavoritos={app.somenteFavoritos}
+        setSomenteFavoritos={app.setSomenteFavoritos}
+        tamanhosDisponiveis={app.tamanhosDisponiveis}
+        coresDisponiveis={app.coresDisponiveis}
+        filtrosExtrasAtivos={app.filtrosExtrasAtivos}
+        limparFiltros={app.limparFiltros}
+        favoritos={app.favoritos}
+        ehFavorito={app.ehFavorito}
+        alternarFavorito={app.alternarFavorito}
       />
       <ExchangePortal
         abaAtiva={abaAtiva}
@@ -84,6 +99,9 @@ export function App() {
         setProdutoModal={app.setProdutoModal}
         obterVarianteAtiva={app.obterVarianteAtiva}
         adicionarNaSacola={app.adicionarNaSacola}
+        setSelecaoCard={app.setSelecaoCard}
+        ehFavorito={app.ehFavorito}
+        alternarFavorito={app.alternarFavorito}
       />
       <VariantModal variantModal={variantModal} />
       <EditProductModal editModal={editModal} />
