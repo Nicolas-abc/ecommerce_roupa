@@ -126,7 +126,7 @@ export function ProductCard({
                   }
                   className={`px-2.5 py-2 md:py-1 rounded text-xs border transition active:scale-95 ${
                     corSelecionada === cor
-                      ? 'border-stone-900 bg-stone-900 text-white'
+                      ? 'border-amber-800 bg-amber-800 text-white'
                       : 'border-stone-200 text-stone-700 hover:border-stone-400'
                   }`}
                 >
@@ -168,8 +168,8 @@ export function ProductCard({
                       esgotado
                         ? 'border-stone-100 bg-stone-50 text-stone-300 line-through cursor-not-allowed'
                         : selecionado
-                          ? 'border-stone-900 bg-stone-900 text-white'
-                          : 'border-stone-200 text-stone-800 hover:border-stone-900'
+                          ? 'border-amber-800 bg-amber-800 text-white'
+                          : 'border-stone-200 text-stone-800 hover:border-amber-800'
                     }`}
                   >
                     {v.tamanho}
@@ -186,7 +186,7 @@ export function ProductCard({
           type="button"
           disabled={!varianteAtiva || varianteAtiva.quantidadeEstoque <= 0}
           onClick={() => adicionarNaSacola(produto)}
-          className="w-full py-2.5 rounded-lg bg-stone-900 text-white text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-medium hover:bg-stone-800 active:scale-[0.98] disabled:bg-stone-300 disabled:active:scale-100 transition"
+          className="w-full py-2.5 rounded-lg bg-amber-800 text-white text-[11px] sm:text-xs uppercase tracking-wider sm:tracking-widest font-medium hover:bg-amber-900 active:scale-[0.98] disabled:bg-stone-300 disabled:active:scale-100 transition"
         >
           {!varianteAtiva || varianteAtiva.quantidadeEstoque <= 0
             ? 'Esgotado'

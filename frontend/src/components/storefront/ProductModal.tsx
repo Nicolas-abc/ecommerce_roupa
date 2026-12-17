@@ -92,7 +92,7 @@ function DetalheProduto({
                     aria-pressed={ativa}
                     onClick={() => (foto.cor ? escolherCor(foto.cor) : setFotoEscolhida(foto.url))}
                     className={`shrink-0 w-14 h-16 rounded-md overflow-hidden border-2 transition active:scale-95 ${
-                      ativa ? 'border-stone-900' : 'border-transparent opacity-70 hover:opacity-100'
+                      ativa ? 'border-amber-800' : 'border-transparent opacity-70 hover:opacity-100'
                     }`}
                   >
                     <img
@@ -161,7 +161,7 @@ function DetalheProduto({
                     onClick={() => escolherCor(cor)}
                     className={`px-2.5 py-2 md:py-1 rounded text-xs border transition active:scale-95 ${
                       corSelecionada === cor
-                        ? 'border-stone-900 bg-stone-900 text-white'
+                        ? 'border-amber-800 bg-amber-800 text-white'
                         : 'border-stone-200 text-stone-700 hover:border-stone-400'
                     }`}
                   >
@@ -192,8 +192,8 @@ function DetalheProduto({
                         semEstoque
                           ? 'border-stone-100 bg-stone-50 text-stone-300 line-through cursor-not-allowed'
                           : selecionado
-                            ? 'border-stone-900 bg-stone-900 text-white'
-                            : 'border-stone-200 text-stone-800 hover:border-stone-900'
+                            ? 'border-amber-800 bg-amber-800 text-white'
+                            : 'border-stone-200 text-stone-800 hover:border-amber-800'
                       }`}
                     >
                       {variante.tamanho}
@@ -247,7 +247,7 @@ function DetalheProduto({
             type="button"
             disabled={esgotado}
             onClick={() => adicionarNaSacola(produto)}
-            className="mt-6 w-full py-3 bg-stone-900 text-white rounded-lg text-xs uppercase tracking-widest font-medium hover:bg-stone-800 active:scale-[0.98] disabled:bg-stone-300 disabled:active:scale-100 transition"
+            className="mt-6 w-full py-3 bg-amber-800 text-white rounded-lg text-xs uppercase tracking-widest font-medium hover:bg-amber-900 active:scale-[0.98] disabled:bg-stone-300 disabled:active:scale-100 transition"
           >
             {esgotado ? 'Combinação Esgotada' : 'Adicionar Seleção à Sacola'}
           </button>

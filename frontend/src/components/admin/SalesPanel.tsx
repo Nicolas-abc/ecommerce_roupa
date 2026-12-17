@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import type { AbaAdmin, AdminSalesModel } from '../../types/adminDashboard';
 import { obterRotuloAcaoPosVenda, obterRotuloStatusSolicitacao } from '../../utils/orderStatus';
 import { PendingRequests } from './PendingRequests';
+import { usePaginacao } from '../../hooks/usePaginacao';
+import { Paginacao } from '../ui/Paginacao';
+
+const VENDAS_POR_PAGINA = 10;
 
 interface SalesPanelProps {
   abaAdmin: AbaAdmin;
@@ -36,6 +40,17 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
     formatarMoeda,
   } = model;
   const [atualizando, setAtualizando] = useState(false);
+  const topoRef = useRef<HTMLElement>(null);
+  const paginacao = usePaginacao(
+    vendasFiltradas,
+    VENDAS_POR_PAGINA,
+    `${buscaVenda}|${filtroStatusVendas}|${dataInicialVendas}|${dataFinalVendas}`
+  );
+
+  const mudarPagina = (pagina: number) => {
+    paginacao.irPara(pagina);
+    topoRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   const atualizarVendas = async () => {
     setAtualizando(true);
@@ -48,7 +63,7 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
 
   return <>
               {abaAdmin === 'vendas' && (
-              <section className="bg-white p-6 rounded-xl border border-stone-200">
+              <section ref={topoRef} className="bg-white p-6 rounded-xl border border-stone-200 scroll-mt-4">
                 <div className="flex flex-col gap-3 mb-5">
                   <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
                     <div>
@@ -162,8 +177,9 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
                     Nenhuma venda corresponde aos filtros selecionados.
                   </p>
                 ) : (
+                  <>
                   <div className="space-y-3">
-                    {vendasFiltradas.map((ped) => (
+                    {paginacao.itensPagina.map((ped) => (
                       <div
                         key={ped.id}
                         className="p-4 rounded-xl border border-stone-200"
@@ -307,6 +323,12 @@ export function SalesPanel({ abaAdmin, model }: SalesPanelProps) {
                       </div>
                     ))}
                   </div>
+                  <Paginacao
+                    {...paginacao}
+                    rotulo={vendasFiltradas.length === 1 ? 'venda' : 'vendas'}
+                    onMudar={mudarPagina}
+                  />
+                  </>
                 )}
               </section>
               )}
