@@ -143,7 +143,8 @@ Em caso de sucesso, a API retorna um token de sessão. As rotas administrativas 
 | `POST` | `/pedidos/:id/confirmar-recebimento` | Público, exige o e-mail usado na compra | Registra quando o cliente confirma a entrega já marcada pelo lojista. |
 | `POST` | `/pedidos/consultar` | Público, exige número do pedido e e-mail da compra | Retorna status e detalhes seguros para acompanhamento. |
 | `POST` | `/trocas` | Público | Abre pedido de troca, vale ou arrependimento com devolução após entrega. |
-| `GET` | `/pedidos` | Administrador | Lista pedidos. |
+| `GET` | `/pedidos` | Administrador | Lista pedidos. Com `pagina` na URL devolve só uma página: `?pagina=1&porPagina=10&busca=&status=&dataInicial=AAAA-MM-DD&dataFinal=AAAA-MM-DD` → `{ itens, total, pagina, porPagina, totalPaginas }` (máx. 50 por página; datas no horário de Brasília; busca por nº, nome ou e-mail). Sem `pagina`, devolve a lista inteira. |
+| `GET` | `/pedidos/resumo` | Administrador | Totais do painel: `{ totalPedidos, faturamento, pendentes }`, onde `pendentes` são os pedidos com troca/devolução aguardando o lojista. |
 | `POST` | `/produtos` | Administrador | Cadastra produto e variantes. |
 | `PATCH` | `/produtos/:id` | Administrador | Edita nome, preço, categoria, composição, descrição e foto (SKUs e estoque não mudam por aqui). |
 | `POST` | `/produtos/:id/variantes` | Administrador | Adiciona uma variante. |

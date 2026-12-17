@@ -44,13 +44,29 @@ export class PedidoController {
     }
   };
 
-  listar = async (_req: Request, res: Response): Promise<Response> => {
+  /** Sem `pagina` na URL devolve a lista inteira (formato antigo); com `pagina`, só a página pedida. */
+  listar = async (req: Request, res: Response): Promise<Response> => {
     try {
-      const pedidos = await this.pedidoService.listar();
-      return res.json(pedidos.map(protegerCpf));
+      if (req.query.pagina === undefined) {
+        const pedidos = await this.pedidoService.listar();
+        return res.json(pedidos.map(protegerCpf));
+      }
+      const pagina = await this.pedidoService.listarPaginado(req.query);
+      return res.json({ ...pagina, itens: pagina.itens.map(protegerCpf) });
     } catch (error) {
+      if (error instanceof AppError) return res.status(error.statusCode).json({ error: error.message });
       console.error('Erro ao listar pedidos:', error);
       return res.status(500).json({ error: 'Erro ao listar pedidos.' });
+    }
+  };
+
+  resumo = async (_req: Request, res: Response): Promise<Response> => {
+    try {
+      const resumo = await this.pedidoService.resumo();
+      return res.json({ ...resumo, pendentes: resumo.pendentes.map(protegerCpf) });
+    } catch (error) {
+      console.error('Erro ao montar o resumo de vendas:', error);
+      return res.status(500).json({ error: 'Erro ao carregar o resumo de vendas.' });
     }
   };
 

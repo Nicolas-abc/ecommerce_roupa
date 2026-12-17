@@ -16,9 +16,18 @@ function criarRepositorioDeTeste(pedidoAcompanhamento: PedidoComDetalhes | null 
   const pagamentosConfirmados: number[] = [];
   const pedidosCancelados: number[] = [];
   const solicitacoesCriadas: NovaSolicitacaoTrocaDTO[] = [];
+  const paginasConsultadas: number[] = [];
+  const cenarioPaginacao = { total: 0 };
   const repositorio: IPedidoRepository = {
     async listar() {
       return [];
+    },
+    async listarPaginado(filtro) {
+      paginasConsultadas.push(filtro.pagina);
+      return { itens: [], total: cenarioPaginacao.total };
+    },
+    async resumo() {
+      return { totalPedidos: 0, faturamento: '0', pendentes: [] };
     },
     async buscarPorId() {
       return pedidoAcompanhamento;
@@ -93,7 +102,7 @@ function criarRepositorioDeTeste(pedidoAcompanhamento: PedidoComDetalhes | null 
     },
   };
 
-  return { repositorio, pedidosCriados, consultasAcompanhamento, pagamentosConfirmados, pedidosCancelados, solicitacoesCriadas };
+  return { repositorio, pedidosCriados, consultasAcompanhamento, pagamentosConfirmados, pedidosCancelados, solicitacoesCriadas, paginasConsultadas, cenarioPaginacao };
 }
 
 function criarPedidoAcompanhamento(): PedidoComDetalhes {
@@ -491,4 +500,27 @@ test('rejeita itens com quantidade inválida', async () => {
     /quantidade entre 1 e 100/
   );
   assert.equal(pedidosCriados.length, 0);
+});
+
+test('lista vendas por página e informa o total de páginas', async () => {
+  const { repositorio, paginasConsultadas, cenarioPaginacao } = criarRepositorioDeTeste();
+  cenarioPaginacao.total = 45;
+  const service = new PedidoServiceImpl(repositorio);
+
+  const pagina = await service.listarPaginado({ pagina: '2', porPagina: '10' });
+
+  assert.equal(pagina.pagina, 2);
+  assert.equal(pagina.totalPaginas, 5);
+  assert.deepEqual(paginasConsultadas, [2]);
+});
+
+test('volta para a última página quando a pedida não existe mais', async () => {
+  const { repositorio, paginasConsultadas, cenarioPaginacao } = criarRepositorioDeTeste();
+  cenarioPaginacao.total = 12;
+  const service = new PedidoServiceImpl(repositorio);
+
+  const pagina = await service.listarPaginado({ pagina: '9' });
+
+  assert.equal(pagina.pagina, 2);
+  assert.deepEqual(paginasConsultadas, [9, 2]);
 });

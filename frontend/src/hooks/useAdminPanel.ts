@@ -1,14 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { api, type Pedido, type Produto } from '../services/api';
+import { useVendasAdmin } from './useVendasAdmin';
 import { FALLBACK_IMG, formatarMoeda } from '../utils/display';
-
-type StatusVenda = 'TODOS' | 'PENDENTE_PAGAMENTO' | 'PAGO' | 'ENVIADO' | 'ENTREGUE' | 'TROCA_SOLICITADA' | 'DEVOLUCAO_SOLICITADA' | 'CANCELADO' | 'REEMBOLSADO' | 'TROCA_CONCLUIDA' | 'VALE_EMITIDO';
 
 interface UseAdminPanelOptions {
   produtos: Produto[];
-  pedidos: Pedido[];
-  setPedidos: (pedidos: Pedido[]) => void;
-  erroHistoricoVendas: string | null;
   carregarDados: () => Promise<void>;
   avisar: (tipo: 'ok' | 'erro', texto: string) => void;
   abrirLoja: () => void;
@@ -16,9 +12,6 @@ interface UseAdminPanelOptions {
 
 export function useAdminPanel({
   produtos,
-  pedidos,
-  setPedidos,
-  erroHistoricoVendas,
   carregarDados,
   avisar,
   abrirLoja,
@@ -32,10 +25,12 @@ export function useAdminPanel({
   const [pedidoExpandidoId, setPedidoExpandidoId] = useState<number | null>(null);
   const [codigosRastreio, setCodigosRastreio] = useState<Record<number, string>>({});
   const [pedidoEnviandoId, setPedidoEnviandoId] = useState<number | null>(null);
-  const [filtroStatusVendas, setFiltroStatusVendas] = useState<StatusVenda>('TODOS');
-  const [buscaVenda, setBuscaVenda] = useState('');
-  const [dataInicialVendas, setDataInicialVendas] = useState('');
-  const [dataFinalVendas, setDataFinalVendas] = useState('');
+  const vendas = useVendasAdmin(adminLogado);
+  const { carregarVendas, limparVendas, resumoVendas } = vendas;
+  // Depois de uma ação do lojista, atualiza o catálogo (estoque) e as vendas juntos.
+  const carregarTudo = async () => {
+    await Promise.all([carregarDados(), carregarVendas()]);
+  };
 
   const [novoNome, setNovoNome] = useState('');
   const [novoPreco, setNovoPreco] = useState('');
@@ -65,9 +60,6 @@ export function useAdminPanel({
   const [varImagem, setVarImagem] = useState('');
 
   const kpis = useMemo(() => {
-    const faturamento = pedidos
-      .filter((pedido) => !['PENDENTE_PAGAMENTO', 'CANCELADO'].includes(pedido.status))
-      .reduce((total, pedido) => total + Number(pedido.valorTotal), 0);
     const totalPecas = produtos.reduce(
       (total, produto) =>
         total + produto.variantes.reduce((estoque, variante) => estoque + variante.quantidadeEstoque, 0),
@@ -78,27 +70,13 @@ export function useAdminPanel({
         total + produto.variantes.filter((variante) => variante.quantidadeEstoque <= 3).length,
       0
     );
-    return { faturamento, totalPedidos: pedidos.length, totalPecas, criticos };
-  }, [pedidos, produtos]);
-
-  const vendasFiltradas = useMemo(() => {
-    const termo = buscaVenda.trim().toLocaleLowerCase('pt-BR');
-    return pedidos.filter((pedido) => {
-      const correspondeStatus =
-        filtroStatusVendas === 'TODOS' || pedido.status === filtroStatusVendas;
-      const dataCriacao = new Date(pedido.criadoEm);
-      const dataVenda = `${dataCriacao.getFullYear()}-${String(dataCriacao.getMonth() + 1).padStart(2, '0')}-${String(dataCriacao.getDate()).padStart(2, '0')}`;
-      const correspondeData =
-        (!dataInicialVendas || dataVenda >= dataInicialVendas) &&
-        (!dataFinalVendas || dataVenda <= dataFinalVendas);
-      const correspondeBusca =
-        !termo ||
-        String(pedido.id).includes(termo) ||
-        pedido.clienteNome.toLocaleLowerCase('pt-BR').includes(termo) ||
-        pedido.clienteEmail.toLocaleLowerCase('pt-BR').includes(termo);
-      return correspondeStatus && correspondeData && correspondeBusca;
-    });
-  }, [pedidos, filtroStatusVendas, buscaVenda, dataInicialVendas, dataFinalVendas]);
+    return {
+      faturamento: Number(resumoVendas.faturamento),
+      totalPedidos: resumoVendas.totalPedidos,
+      totalPecas,
+      criticos,
+    };
+  }, [resumoVendas, produtos]);
 
   const handleLoginAdmin = async (evento: FormEvent<HTMLFormElement>) => {
     evento.preventDefault();
@@ -119,7 +97,7 @@ export function useAdminPanel({
   const handleLogoutAdmin = () => {
     api.logoutAdmin();
     setAdminLogado(false);
-    setPedidos([]);
+    limparVendas();
     abrirLoja();
     avisar('ok', 'Sessão administrativa encerrada.');
   };
@@ -175,7 +153,7 @@ export function useAdminPanel({
       setNovasVariantes([
         { sku: '', cor: 'Off-White', tamanho: 'M', quantidadeEstoque: 10, imagemUrl: '' },
       ]);
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', 'Peça cadastrada no catálogo com sucesso!');
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível salvar o produto.');
@@ -203,7 +181,7 @@ export function useAdminPanel({
       setVarSku('');
       setVarCor('');
       setVarImagem('');
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', 'Nova variante adicionada ao produto!');
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível adicionar a variante.');
@@ -214,7 +192,7 @@ export function useAdminPanel({
     if (novaQuantidade < 0) return;
     try {
       await api.atualizarEstoque(sku, novaQuantidade);
-      await carregarDados();
+      await carregarTudo();
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível atualizar o estoque.');
     }
@@ -232,7 +210,7 @@ export function useAdminPanel({
     try {
       await api.atualizarProduto(produtoEmEdicao.id, dados, imagem);
       setProdutoEmEdicao(null);
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', `Produto "${dados.nome.trim()}" atualizado.`);
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível salvar as alterações.');
@@ -245,7 +223,7 @@ export function useAdminPanel({
     if (!window.confirm(`Remover "${produto.nome}" do catálogo?`)) return;
     try {
       await api.removerProduto(produto.id);
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', 'Produto removido do catálogo.');
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível remover o produto.');
@@ -255,7 +233,7 @@ export function useAdminPanel({
   const handleMarcarEntregue = async (pedidoId: number) => {
     try {
       await api.marcarEntregue(pedidoId);
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', `Pedido #${pedidoId} marcado como entregue. O prazo de pós-venda será contado da confirmação do cliente, quando houver; caso contrário, desta data.`);
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível confirmar a entrega.');
@@ -275,7 +253,7 @@ export function useAdminPanel({
     setPedidoEnviandoId(pedidoId);
     try {
       await api.marcarEnviado(pedidoId, codigo);
-      await carregarDados();
+      await carregarTudo();
       setCodigoRastreio(pedidoId, '');
       avisar('ok', `Pedido #${pedidoId} marcado como enviado.`);
     } catch (erro: unknown) {
@@ -288,7 +266,7 @@ export function useAdminPanel({
   const handleReceberSolicitacao = async (solicitacaoId: number) => {
     try {
       await api.marcarSolicitacaoRecebida(solicitacaoId);
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', 'Recebimento da devolução registrado. Conclua a troca, o vale ou o estorno simulado.');
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível registrar o recebimento.');
@@ -298,7 +276,7 @@ export function useAdminPanel({
   const handleConcluirSolicitacao = async (solicitacaoId: number) => {
     try {
       const solicitacao = await api.concluirSolicitacao(solicitacaoId);
-      await carregarDados();
+      await carregarTudo();
       const resultado = solicitacao.valorReembolsado
         ? `Estorno simulado de ${formatarMoeda(solicitacao.valorReembolsado)}, incluindo o frete.`
         : solicitacao.codigoVale
@@ -317,7 +295,7 @@ export function useAdminPanel({
     if (!window.confirm(aviso)) return;
     try {
       await api.cancelarPedidoAdmin(pedido.id);
-      await carregarDados();
+      await carregarTudo();
       avisar('ok', `Pedido #${pedido.id} cancelado. O estoque foi liberado e, se pago, o estorno foi apenas simulado.`);
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Não foi possível cancelar o pedido.');
@@ -339,7 +317,7 @@ export function useAdminPanel({
       kpis,
       abaAdmin,
       setAbaAdmin,
-      pedidos,
+      resumoVendas,
       formatarMoeda,
       fallbackImage: FALLBACK_IMG,
       productForm: {
@@ -375,19 +353,9 @@ export function useAdminPanel({
         formatarMoeda,
       },
       sales: {
-        pedidos,
+        ...vendas,
         produtos,
-        vendasFiltradas,
-        buscaVenda,
-        setBuscaVenda,
-        filtroStatusVendas,
-        setFiltroStatusVendas,
-        dataInicialVendas,
-        setDataInicialVendas,
-        dataFinalVendas,
-        setDataFinalVendas,
-        erroHistoricoVendas,
-        carregarDados,
+        carregarDados: carregarTudo,
         handleMarcarEntregue,
         handleCancelarPedido,
         handleReceberSolicitacao,

@@ -91,6 +91,29 @@ export interface Pedido {
   solicitacoesTroca: SolicitacaoTroca[];
 }
 
+export interface PaginaPedidos {
+  itens: Pedido[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  totalPaginas: number;
+}
+
+export interface ResumoPedidos {
+  totalPedidos: number;
+  faturamento: number | string;
+  pendentes: Pedido[];
+}
+
+export interface FiltroVendas {
+  pagina: number;
+  porPagina: number;
+  busca: string;
+  status: string;
+  dataInicial: string;
+  dataFinal: string;
+}
+
 export interface PedidoAcompanhamento {
   id: number;
   status: string;
@@ -286,11 +309,28 @@ export const api = {
   },
 
 // Pedidos e Trocas (CDC 7 dias)
-  async listarPedidos(): Promise<Pedido[]> {
-    const res = await fetch(`${API_URL}/pedidos`, {
+  /** Uma página do histórico de vendas, filtrada no servidor. */
+  async listarVendas(filtro: FiltroVendas): Promise<PaginaPedidos> {
+    const params = new URLSearchParams({
+      pagina: String(filtro.pagina),
+      porPagina: String(filtro.porPagina),
+    });
+    if (filtro.busca.trim()) params.set('busca', filtro.busca.trim());
+    if (filtro.status && filtro.status !== 'TODOS') params.set('status', filtro.status);
+    if (filtro.dataInicial) params.set('dataInicial', filtro.dataInicial);
+    if (filtro.dataFinal) params.set('dataFinal', filtro.dataFinal);
+    const res = await fetch(`${API_URL}/pedidos?${params}`, {
       headers: getAdminHeaders(),
     });
-    return handleResponse<Pedido[]>(res);
+    return handleResponse<PaginaPedidos>(res);
+  },
+
+  /** Totais do painel e trocas/devoluções pendentes, independentes da página aberta. */
+  async resumoVendas(): Promise<ResumoPedidos> {
+    const res = await fetch(`${API_URL}/pedidos/resumo`, {
+      headers: getAdminHeaders(),
+    });
+    return handleResponse<ResumoPedidos>(res);
   },
 
   async criarPedido(dados: {

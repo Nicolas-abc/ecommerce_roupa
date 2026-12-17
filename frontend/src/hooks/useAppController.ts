@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { api, type Pedido, type Produto } from '../services/api';
+import { api, type Produto } from '../services/api';
 import type { Notificacao } from '../types/app';
 import { useAdminPanel } from './useAdminPanel';
 import { useExchangePortal } from './useExchangePortal';
@@ -14,8 +14,6 @@ export function useAppController() {
     isRotaAdmin() ? 'admin' : 'vitrine'
   );
   const [produtos, setProdutos] = useState<Produto[]>([]);
-  const [pedidos, setPedidos] = useState<Pedido[]>([]);
-  const [erroHistoricoVendas, setErroHistoricoVendas] = useState<string | null>(null);
   const [carregando, setCarregando] = useState(true);
   const [notificacao, setNotificacao] = useState<Notificacao>(null);
 
@@ -29,22 +27,6 @@ export function useAppController() {
       setCarregando(true);
       const listaProdutos = await api.listarProdutos();
       setProdutos(listaProdutos);
-
-      if (api.isAdminAutenticado()) {
-        try {
-          const listaPedidos = await api.listarPedidos();
-          setPedidos(listaPedidos);
-          setErroHistoricoVendas(null);
-        } catch (erro: unknown) {
-          console.error('Não foi possível carregar o histórico de vendas:', erro);
-          setErroHistoricoVendas(
-            erro instanceof Error ? erro.message : 'Erro ao carregar vendas.'
-          );
-          setPedidos([]);
-        }
-      } else {
-        setPedidos([]);
-      }
     } catch (erro: unknown) {
       avisar('erro', erro instanceof Error ? erro.message : 'Erro ao conectar com o servidor.');
     } finally {
@@ -72,9 +54,6 @@ export function useAppController() {
   const trocas = useExchangePortal({ produtos, avisar, carregarDados });
   const admin = useAdminPanel({
     produtos,
-    pedidos,
-    setPedidos,
-    erroHistoricoVendas,
     carregarDados,
     avisar,
     abrirLoja,
@@ -84,8 +63,6 @@ export function useAppController() {
     abaAtiva,
     setAbaAtiva,
     produtos,
-    pedidos,
-    erroHistoricoVendas,
     carregando,
     notificacao,
     setNotificacao,

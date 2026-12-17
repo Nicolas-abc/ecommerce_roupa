@@ -1,4 +1,8 @@
-import type { PedidoComDetalhes } from '../../repositories/interfaces/IPedidoRepository.js';
+import type {
+  PaginaPedidos,
+  PedidoComDetalhes,
+  ResumoPedidos,
+} from '../../repositories/interfaces/IPedidoRepository.js';
 import type { ITrocaService } from './ITrocaService.js';
 
 export type PedidoAcompanhamento = {
@@ -54,6 +58,8 @@ export type PedidoAcompanhamento = {
 /** Pedidos; inclui o pós-venda (ITrocaService), que é delegado ao TrocaServiceImpl. */
 export interface IPedidoService extends ITrocaService {
   listar(): Promise<PedidoComDetalhes[]>;
+  listarPaginado(query: Record<string, unknown>): Promise<PaginaPedidos>;
+  resumo(): Promise<ResumoPedidos>;
   criar(dados: unknown): Promise<PedidoComDetalhes>;
   acompanhar(dados: unknown): Promise<PedidoAcompanhamento>;
   confirmarPagamentoSimulado(

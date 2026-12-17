@@ -3,6 +3,7 @@ import type {
   Pedido,
   SolicitacaoTroca,
 } from '../../generated/prisma/client.js';
+import type { FiltroPedidos } from '../../utils/filtroPedidos.js';
 
 export type PedidoComDetalhes = Pedido & {
   itens: ItemPedido[];
@@ -55,8 +56,28 @@ export type ResultadoEntrega =
   | { tipo: 'ja_entregue' }
   | { tipo: 'estado_invalido' };
 
+/** Uma página do histórico de vendas, já filtrada. */
+export type PaginaPedidos = {
+  itens: PedidoComDetalhes[];
+  total: number;
+  pagina: number;
+  porPagina: number;
+  totalPaginas: number;
+};
+
+/** Números do painel que não dependem da página aberta. */
+export type ResumoPedidos = {
+  totalPedidos: number;
+  /** Soma dos pedidos pagos (exclui pendentes e cancelados), em reais. */
+  faturamento: string;
+  /** Pedidos com troca ou devolução esperando ação do lojista. */
+  pendentes: PedidoComDetalhes[];
+};
+
 export interface IPedidoRepository {
   listar(): Promise<PedidoComDetalhes[]>;
+  listarPaginado(filtro: FiltroPedidos): Promise<{ itens: PedidoComDetalhes[]; total: number }>;
+  resumo(): Promise<ResumoPedidos>;
   buscarPorId(id: number): Promise<Pedido | null>;
   buscarParaAcompanhamento(id: number): Promise<PedidoComDetalhes | null>;
   criar(dados: CriarPedidoDTO): Promise<PedidoComDetalhes>;

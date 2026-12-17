@@ -2,15 +2,44 @@ import { prisma } from '../lib/prisma.js';
 import { AppError } from '../errors/appError.js';
 import { calcularFreteCentavos } from '../services/frete.js';
 import { trocaTemMesmoValor } from '../utils/regrasTroca.js';
+import { STATUS_SOLICITACAO_PENDENTE, type FiltroPedidos } from '../utils/filtroPedidos.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { randomInt } from 'node:crypto';
 import type {
   CriarPedidoDTO,
   IPedidoRepository,
   NovaSolicitacaoTrocaDTO,
   PedidoComDetalhes,
+  ResumoPedidos,
   SolicitacaoConcluida,
   ResultadoEntrega,
 } from './interfaces/IPedidoRepository.js';
+
+const MAIOR_ID = 2_147_483_647;
+
+/** Converte os filtros do painel no `where` do Prisma (busca por nº, nome ou e-mail). */
+function montarFiltroPedidos(filtro: FiltroPedidos): Prisma.PedidoWhereInput {
+  const condicoes: Prisma.PedidoWhereInput[] = [];
+  if (filtro.status) condicoes.push({ status: filtro.status });
+  if (filtro.desde || filtro.ate) {
+    condicoes.push({
+      criadoEm: {
+        ...(filtro.desde ? { gte: filtro.desde } : {}),
+        ...(filtro.ate ? { lt: filtro.ate } : {}),
+      },
+    });
+  }
+  if (filtro.busca) {
+    const termo = filtro.busca.replace(/^#/, '');
+    const ou: Prisma.PedidoWhereInput[] = [
+      { clienteNome: { contains: termo, mode: 'insensitive' } },
+      { clienteEmail: { contains: termo, mode: 'insensitive' } },
+    ];
+    if (/^\d+$/.test(termo) && Number(termo) <= MAIOR_ID) ou.unshift({ id: Number(termo) });
+    condicoes.push({ OR: ou });
+  }
+  return condicoes.length ? { AND: condicoes } : {};
+}
 
 export class PedidoRepositoryImpl implements IPedidoRepository {
   listar(): Promise<PedidoComDetalhes[]> {
@@ -18,6 +47,41 @@ export class PedidoRepositoryImpl implements IPedidoRepository {
       include: { itens: true, solicitacoesTroca: true },
       orderBy: { criadoEm: 'desc' },
     });
+  }
+
+  async listarPaginado(filtro: FiltroPedidos): Promise<{ itens: PedidoComDetalhes[]; total: number }> {
+    const where = montarFiltroPedidos(filtro);
+    const [total, itens] = await prisma.$transaction([
+      prisma.pedido.count({ where }),
+      prisma.pedido.findMany({
+        where,
+        include: { itens: true, solicitacoesTroca: true },
+        orderBy: [{ criadoEm: 'desc' }, { id: 'desc' }],
+        skip: (filtro.pagina - 1) * filtro.porPagina,
+        take: filtro.porPagina,
+      }),
+    ]);
+    return { itens, total };
+  }
+
+  async resumo(): Promise<ResumoPedidos> {
+    const [totalPedidos, soma, pendentes] = await prisma.$transaction([
+      prisma.pedido.count(),
+      prisma.pedido.aggregate({
+        where: { status: { notIn: ['PENDENTE_PAGAMENTO', 'CANCELADO'] } },
+        _sum: { valorTotal: true },
+      }),
+      prisma.pedido.findMany({
+        where: { solicitacoesTroca: { some: { status: { in: STATUS_SOLICITACAO_PENDENTE } } } },
+        include: { itens: true, solicitacoesTroca: true },
+        orderBy: { criadoEm: 'desc' },
+      }),
+    ]);
+    return {
+      totalPedidos,
+      faturamento: (soma._sum.valorTotal ?? 0).toString(),
+      pendentes,
+    };
   }
 
   buscarPorId(id: number) {

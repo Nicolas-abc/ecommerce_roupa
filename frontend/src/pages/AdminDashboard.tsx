@@ -11,14 +11,14 @@ export function AdminDashboard(props: AdminDashboardProps) {
     kpis,
     abaAdmin,
     setAbaAdmin,
-    pedidos,
+    resumoVendas,
     productForm,
     inventory,
     sales,
     formatarMoeda,
   } = props.dashboard;
 
-  const pendentesPosVenda = pedidos.reduce(
+  const pendentesPosVenda = resumoVendas.pendentes.reduce(
     (total, pedido) => total + pedido.solicitacoesTroca.filter((solicitacao) => solicitacaoPendente(solicitacao.status)).length,
     0
   );
@@ -111,7 +111,7 @@ export function AdminDashboard(props: AdminDashboardProps) {
             >
               Vendas
               <span className="ml-2 rounded-full bg-stone-100 px-2 py-0.5 text-xs">
-                {pedidos.length}
+                {resumoVendas.totalPedidos}
               </span>
               {pendentesPosVenda > 0 && (
                 <span className="ml-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">

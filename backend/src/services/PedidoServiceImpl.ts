@@ -1,6 +1,12 @@
 import type { Pedido, SolicitacaoTroca } from '../generated/prisma/client.js';
 import { AppError } from '../errors/appError.js';
-import type { IPedidoRepository, PedidoComDetalhes } from '../repositories/interfaces/IPedidoRepository.js';
+import type {
+  IPedidoRepository,
+  PaginaPedidos,
+  PedidoComDetalhes,
+  ResumoPedidos,
+} from '../repositories/interfaces/IPedidoRepository.js';
+import { interpretarFiltroPedidos } from '../utils/filtroPedidos.js';
 import type { IPedidoService, PedidoAcompanhamento } from './interfaces/IPedidoService.js';
 import type { ITrocaService } from './interfaces/ITrocaService.js';
 import {
@@ -33,6 +39,22 @@ export class PedidoServiceImpl implements IPedidoService {
 
   listar(): Promise<PedidoComDetalhes[]> {
     return this.pedidoRepository.listar();
+  }
+
+  async listarPaginado(query: Record<string, unknown>): Promise<PaginaPedidos> {
+    const filtro = interpretarFiltroPedidos(query);
+    let { itens, total } = await this.pedidoRepository.listarPaginado(filtro);
+    const totalPaginas = Math.max(1, Math.ceil(total / filtro.porPagina));
+    // Página além do fim (ex.: um filtro reduziu a lista): devolve a última que existe.
+    if (filtro.pagina > totalPaginas) {
+      filtro.pagina = totalPaginas;
+      ({ itens, total } = await this.pedidoRepository.listarPaginado(filtro));
+    }
+    return { itens, total, pagina: filtro.pagina, porPagina: filtro.porPagina, totalPaginas };
+  }
+
+  resumo(): Promise<ResumoPedidos> {
+    return this.pedidoRepository.resumo();
   }
 
   async acompanhar(dados: unknown): Promise<PedidoAcompanhamento> {

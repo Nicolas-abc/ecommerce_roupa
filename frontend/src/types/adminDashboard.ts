@@ -1,5 +1,5 @@
 import type { Dispatch, FormEventHandler, RefObject, SetStateAction } from 'react';
-import type { Pedido, Produto } from '../services/api';
+import type { PaginaPedidos, Pedido, Produto, ResumoPedidos } from '../services/api';
 
 export type AbaAdmin = 'catalogo' | 'vendas';
 export type StatusVenda = 'TODOS' | 'PENDENTE_PAGAMENTO' | 'PAGO' | 'ENVIADO' | 'ENTREGUE' | 'TROCA_SOLICITADA' | 'DEVOLUCAO_SOLICITADA' | 'CANCELADO' | 'REEMBOLSADO' | 'TROCA_CONCLUIDA' | 'VALE_EMITIDO';
@@ -47,9 +47,13 @@ export interface AdminInventoryModel {
 }
 
 export interface AdminSalesModel {
-  pedidos: Pedido[];
   produtos: Produto[];
-  vendasFiltradas: Pedido[];
+  /** Página aberta do histórico; null antes da primeira resposta da API. */
+  paginaVendas: PaginaPedidos | null;
+  resumoVendas: ResumoPedidos;
+  paginaAtual: number;
+  irParaPagina: (pagina: number) => void;
+  carregandoVendas: boolean;
   buscaVenda: string;
   setBuscaVenda: Dispatch<SetStateAction<string>>;
   filtroStatusVendas: StatusVenda;
@@ -78,7 +82,7 @@ export interface AdminDashboardModel {
   kpis: { faturamento: number; totalPedidos: number; totalPecas: number; criticos: number };
   abaAdmin: AbaAdmin;
   setAbaAdmin: Dispatch<SetStateAction<AbaAdmin>>;
-  pedidos: Pedido[];
+  resumoVendas: ResumoPedidos;
   formatarMoeda: (valor: number | string) => string;
   fallbackImage: string;
   productForm: AdminProductFormModel;
