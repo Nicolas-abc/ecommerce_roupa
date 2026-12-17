@@ -26,6 +26,16 @@ type RespostaViaCep = {
   erro?: boolean | string;
 };
 
+/** Tamanho e cor contam juntos: precisa existir uma variante com os dois e com estoque. */
+function temVarianteEmEstoque(produto: Produto, tamanho: string, cor: string) {
+  return produto.variantes.some(
+    (variante) =>
+      variante.quantidadeEstoque > 0 &&
+      (!tamanho || variante.tamanho === tamanho) &&
+      (!cor || variante.cor === cor)
+  );
+}
+
 export function useStorefront({ produtos, avisar, carregarDados }: UseStorefrontOptions) {
   const [categoriaFiltro, setCategoriaFiltro] = useState('Todas');
   const [busca, setBusca] = useState('');
@@ -144,9 +154,11 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
     [produtos]
   );
 
-  const produtosFiltrados = useMemo(() => {
+  // Peças que passam pela categoria, busca e favoritos; tamanho e cor são aplicados depois,
+  // para também servirem de base às quantidades mostradas em cada opção de filtro.
+  const produtosBase = useMemo(() => {
     const termo = busca.toLowerCase().trim();
-    const filtrados = produtos.filter((produto) => {
+    return produtos.filter((produto) => {
       const correspondeCategoria =
         categoriaFiltro === 'Todas' || produto.categoria === categoriaFiltro;
       const correspondeBusca =
@@ -154,18 +166,15 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
         produto.nome.toLowerCase().includes(termo) ||
         (produto.composicaoTextil || '').toLowerCase().includes(termo) ||
         produto.categoria.toLowerCase().includes(termo);
-      // Tamanho e cor contam juntos: precisa existir uma variante com os dois e com estoque.
-      const correspondeVariante =
-        (!filtroTamanho && !filtroCor) ||
-        produto.variantes.some(
-          (variante) =>
-            variante.quantidadeEstoque > 0 &&
-            (!filtroTamanho || variante.tamanho === filtroTamanho) &&
-            (!filtroCor || variante.cor === filtroCor)
-        );
       const correspondeFavorito = !somenteFavoritos || favoritos.includes(produto.id);
-      return correspondeCategoria && correspondeBusca && correspondeVariante && correspondeFavorito;
+      return correspondeCategoria && correspondeBusca && correspondeFavorito;
     });
+  }, [produtos, categoriaFiltro, busca, somenteFavoritos, favoritos]);
+
+  const produtosFiltrados = useMemo(() => {
+    const filtrados = !filtroTamanho && !filtroCor
+      ? produtosBase
+      : produtosBase.filter((produto) => temVarianteEmEstoque(produto, filtroTamanho, filtroCor));
 
     if (ordenacao === 'destaques') return filtrados;
     return [...filtrados].sort((a, b) => {
@@ -173,7 +182,23 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
       if (ordenacao === 'maior-preco') return Number(b.precoBase) - Number(a.precoBase);
       return new Date(b.criadoEm).getTime() - new Date(a.criadoEm).getTime();
     });
-  }, [produtos, categoriaFiltro, busca, filtroTamanho, filtroCor, somenteFavoritos, favoritos, ordenacao]);
+  }, [produtosBase, filtroTamanho, filtroCor, ordenacao]);
+
+  // Quantas peças cada opção mostraria, mantendo o outro filtro (ex.: cores dentro do tamanho escolhido).
+  const contagemTamanhos = useMemo(
+    () => Object.fromEntries(tamanhosDisponiveis.map((tamanho) => [
+      tamanho,
+      produtosBase.filter((produto) => temVarianteEmEstoque(produto, tamanho, filtroCor)).length,
+    ])),
+    [tamanhosDisponiveis, produtosBase, filtroCor]
+  );
+  const contagemCores = useMemo(
+    () => Object.fromEntries(coresDisponiveis.map((cor) => [
+      cor,
+      produtosBase.filter((produto) => temVarianteEmEstoque(produto, filtroTamanho, cor)).length,
+    ])),
+    [coresDisponiveis, produtosBase, filtroTamanho]
+  );
 
   const filtrosExtrasAtivos =
     ordenacao !== 'destaques' || Boolean(filtroTamanho) || Boolean(filtroCor) || somenteFavoritos;
@@ -400,6 +425,8 @@ export function useStorefront({ produtos, avisar, carregarDados }: UseStorefront
     categorias,
     produtosFiltrados,
     contagemCategorias,
+    contagemTamanhos,
+    contagemCores,
     ordenacao,
     setOrdenacao,
     filtroTamanho,

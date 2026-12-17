@@ -40,6 +40,8 @@ export function App() {
         setBusca={app.setBusca}
         categorias={app.categorias}
         contagemCategorias={app.contagemCategorias}
+        contagemTamanhos={app.contagemTamanhos}
+        contagemCores={app.contagemCores}
         categoriaFiltro={app.categoriaFiltro}
         setCategoriaFiltro={app.setCategoriaFiltro}
         carregando={app.carregando}

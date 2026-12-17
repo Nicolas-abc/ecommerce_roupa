@@ -49,6 +49,19 @@ describe('vitrine: ordenar, filtrar e favoritar', () => {
     expect(vitrine.current.filtrosExtrasAtivos).toBe(false);
   });
 
+  it('conta quantas peças cada cor e tamanho mostraria, respeitando o outro filtro', () => {
+    const vitrine = montar();
+    expect(vitrine.current.contagemCores).toEqual({ Azul: 1, Branco: 1, Preto: 1 });
+    act(() => vitrine.current.setFiltroTamanho('G'));
+    // No G só a calça preta tem estoque (a camisa azul G está esgotada).
+    expect(vitrine.current.contagemCores).toEqual({ Azul: 0, Branco: 0, Preto: 1 });
+    act(() => {
+      vitrine.current.setFiltroTamanho('');
+      vitrine.current.setFiltroCor('Azul');
+    });
+    expect(vitrine.current.contagemTamanhos).toEqual({ P: 0, M: 1, G: 0 });
+  });
+
   it('guarda favoritos no navegador e filtra por eles', () => {
     const vitrine = montar();
     act(() => vitrine.current.alternarFavorito(3));

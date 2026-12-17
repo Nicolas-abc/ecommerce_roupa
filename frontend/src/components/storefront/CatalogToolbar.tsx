@@ -19,6 +19,9 @@ export interface CatalogToolbarProps {
   totalFavoritos: number;
   tamanhosDisponiveis: string[];
   coresDisponiveis: string[];
+  /** Quantas peças cada tamanho/cor mostraria, já considerando o outro filtro. */
+  contagemTamanhos: Record<string, number>;
+  contagemCores: Record<string, number>;
   totalPecas: number;
   algumFiltroAtivo: boolean;
   limparFiltros: () => void;
@@ -38,7 +41,8 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
     categorias, categoriaFiltro, setCategoriaFiltro, contagemCategorias,
     ordenacao, setOrdenacao, filtroTamanho, setFiltroTamanho, filtroCor, setFiltroCor,
     somenteFavoritos, setSomenteFavoritos, totalFavoritos,
-    tamanhosDisponiveis, coresDisponiveis, totalPecas, algumFiltroAtivo, limparFiltros, carregando,
+    tamanhosDisponiveis, coresDisponiveis, contagemTamanhos, contagemCores,
+    totalPecas, algumFiltroAtivo, limparFiltros, carregando,
   } = props;
   const [painelAberto, setPainelAberto] = useState(false);
   const filtrosDePeca = Number(Boolean(filtroTamanho)) + Number(Boolean(filtroCor));
@@ -51,64 +55,58 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
     ordenacao !== 'destaques' && { rotulo: ROTULOS_ORDENACAO[ordenacao], remover: () => setOrdenacao('destaques') },
   ].filter((etiqueta): etiqueta is { rotulo: string; remover: () => void } => Boolean(etiqueta));
 
-  const filtrosDeTamanhoECor = (
-    <>
-      {tamanhosDisponiveis.length > 0 && (
-        <FiltroGrupo titulo="Tamanho">
-          {tamanhosDisponiveis.map((tamanho) => {
-            const ativo = filtroTamanho === tamanho;
-            return (
-              <button
-                key={tamanho}
-                type="button"
-                aria-pressed={ativo}
-                onClick={() => setFiltroTamanho(ativo ? '' : tamanho)}
-                className={`min-w-10 h-9 px-2.5 rounded-lg text-xs font-medium border transition active:scale-95 ${
-                  ativo
-                    ? 'border-amber-800 bg-amber-800 text-white shadow-sm'
-                    : 'border-stone-200 bg-white text-stone-700 hover:border-amber-700 hover:text-amber-900'
-                }`}
-              >
-                {tamanho}
-              </button>
-            );
-          })}
-        </FiltroGrupo>
-      )}
-      {coresDisponiveis.length > 0 && (
-        <FiltroGrupo titulo="Cor">
-          {coresDisponiveis.map((cor) => {
-            const ativo = filtroCor === cor;
-            const tom = tomDaCor(cor);
-            return (
-              <button
-                key={cor}
-                type="button"
-                aria-pressed={ativo}
-                aria-label={`Cor ${cor}`}
-                title={cor}
-                onClick={() => setFiltroCor(ativo ? '' : cor)}
-                className={`group/cor flex items-center gap-1.5 h-9 pl-1.5 pr-2.5 rounded-full border text-xs transition active:scale-95 ${
-                  ativo
-                    ? 'border-amber-800 bg-amber-50 text-amber-900 font-medium ring-1 ring-amber-800'
-                    : 'border-stone-200 bg-white text-stone-700 hover:border-amber-700'
-                }`}
-              >
-                <span
-                  aria-hidden="true"
-                  className="w-6 h-6 rounded-full border border-black/10 shadow-inner flex items-center justify-center text-[10px] font-semibold text-stone-600"
-                  style={{ background: tom ?? 'linear-gradient(135deg, #e7e5e4, #a8a29e)' }}
-                >
-                  {tom ? '' : cor.charAt(0).toUpperCase()}
-                </span>
-                {cor}
-              </button>
-            );
-          })}
-        </FiltroGrupo>
-      )}
-    </>
-  );
+  /** Tamanhos e cores: na barra do computador ficam em linha; no painel do celular, em grade com ajuda. */
+  const renderFiltros = (modo: 'barra' | 'painel') => {
+    const noPainel = modo === 'painel';
+    return (
+      <>
+        {tamanhosDisponiveis.length > 0 && (
+          <FiltroGrupo titulo="Tamanho" ajuda={noPainel ? 'Peças com esse tamanho em estoque.' : undefined}>
+            <div className={noPainel ? 'grid grid-cols-5 gap-2' : 'flex flex-wrap gap-2'}>
+              {tamanhosDisponiveis.map((tamanho) => {
+                const ativo = filtroTamanho === tamanho;
+                const quantidade = contagemTamanhos[tamanho] ?? 0;
+                const vazio = quantidade === 0 && !ativo;
+                return (
+                  <button
+                    key={tamanho}
+                    type="button"
+                    aria-pressed={ativo}
+                    disabled={vazio}
+                    aria-label={`Tamanho ${tamanho}, ${quantidade} ${quantidade === 1 ? 'peça' : 'peças'}`}
+                    onClick={() => setFiltroTamanho(ativo ? '' : tamanho)}
+                    className={`flex flex-col items-center justify-center rounded-lg border transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-35 disabled:active:scale-100 ${
+                      noPainel ? 'h-14' : 'min-w-11 h-11 px-2'
+                    } ${
+                      ativo
+                        ? 'border-amber-800 bg-amber-800 text-white shadow-sm'
+                        : 'border-stone-200 bg-white text-stone-700 hover:border-amber-700 hover:text-amber-900'
+                    }`}
+                  >
+                    <span className="text-xs font-semibold leading-none">{tamanho}</span>
+                    <span className={`mt-1 text-[10px] leading-none ${ativo ? 'text-white/80' : 'text-stone-400'}`}>
+                      {quantidade}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </FiltroGrupo>
+        )}
+        {coresDisponiveis.length > 0 && (
+          <FiltroGrupo titulo="Cor" ajuda={noPainel ? 'Mostra só as peças que têm essa cor em estoque.' : undefined}>
+            <SeletorCor
+              cores={coresDisponiveis}
+              contagem={contagemCores}
+              filtroCor={filtroCor}
+              setFiltroCor={setFiltroCor}
+              larguraTotal={noPainel}
+            />
+          </FiltroGrupo>
+        )}
+      </>
+    );
+  };
 
   return (
     <section
@@ -146,7 +144,7 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
 
       {/* Computador: tamanhos e cores à mostra */}
       <div className="hidden md:flex flex-wrap items-end gap-x-8 gap-y-3 px-5 py-4">
-        {filtrosDeTamanhoECor}
+        {renderFiltros('barra')}
         <div className="ml-auto flex items-center gap-2">
           <BotaoFavoritos ativo={somenteFavoritos} total={totalFavoritos} alternar={() => setSomenteFavoritos((atual) => !atual)} />
           <SeletorOrdenacao ordenacao={ordenacao} setOrdenacao={setOrdenacao} />
@@ -214,19 +212,75 @@ export function CatalogToolbar(props: CatalogToolbarProps) {
           }}
           temFiltro={filtrosDePeca > 0}
         >
-          {filtrosDeTamanhoECor}
+          {renderFiltros('painel')}
         </PainelFiltros>
       )}
     </section>
   );
 }
 
-function FiltroGrupo({ titulo, children }: { titulo: string; children: ReactNode }) {
+function FiltroGrupo({ titulo, ajuda, children }: { titulo: string; ajuda?: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-2 text-[11px] uppercase tracking-wider font-medium text-stone-500">{titulo}</p>
-      <div className="flex flex-wrap gap-2">{children}</div>
+      <p className="text-[11px] uppercase tracking-wider font-medium text-stone-500">{titulo}</p>
+      {ajuda && <p className="mt-0.5 text-xs text-stone-400">{ajuda}</p>}
+      <div className="mt-2">{children}</div>
     </div>
+  );
+}
+
+/**
+ * Filtro de cor em lista: cabe qualquer quantidade de cores sem tomar conta do painel.
+ * Abre a lista nativa do aparelho; a bolinha ao lado mostra a cor escolhida.
+ */
+function SeletorCor({
+  cores,
+  contagem,
+  filtroCor,
+  setFiltroCor,
+  larguraTotal,
+}: {
+  cores: string[];
+  contagem: Record<string, number>;
+  filtroCor: string;
+  setFiltroCor: Dispatch<SetStateAction<string>>;
+  larguraTotal: boolean;
+}) {
+  const tom = filtroCor ? tomDaCor(filtroCor) : null;
+  return (
+    <label className={`relative flex items-center ${larguraTotal ? 'w-full' : 'w-56'}`}>
+      <span className="sr-only">Filtrar por cor</span>
+      <span
+        aria-hidden="true"
+        className="pointer-events-none absolute left-3 w-5 h-5 rounded-full border border-black/10 shadow-inner"
+        style={{
+          background: filtroCor
+            ? tom ?? 'linear-gradient(135deg, #e7e5e4, #a8a29e)'
+            : 'conic-gradient(#c0392b, #e5c33c, #3f7d4e, #2c5aa0, #6b4c9a, #c0392b)',
+        }}
+      />
+      <select
+        aria-label="Filtrar por cor"
+        value={filtroCor}
+        onChange={(e) => setFiltroCor(e.target.value)}
+        className={`w-full appearance-none h-11 pl-11 pr-9 rounded-full border text-sm bg-white transition focus:outline-none focus:ring-2 focus:ring-amber-700/30 ${
+          filtroCor ? 'border-amber-800 text-amber-900 font-medium' : 'border-stone-200 text-stone-700 hover:border-amber-700'
+        }`}
+      >
+        <option value="">Todas as cores</option>
+        {cores.map((cor) => {
+          const quantidade = contagem[cor] ?? 0;
+          return (
+            <option key={cor} value={cor} disabled={quantidade === 0 && cor !== filtroCor}>
+              {cor} ({quantidade} {quantidade === 1 ? 'peça' : 'peças'})
+            </option>
+          );
+        })}
+      </select>
+      <svg viewBox="0 0 24 24" aria-hidden="true" className="pointer-events-none absolute right-3 w-4 h-4 text-stone-500" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round">
+        <path d="M6 9l6 6 6-6" />
+      </svg>
+    </label>
   );
 }
 

@@ -10,6 +10,8 @@ interface StorefrontPageProps {
   setBusca: Dispatch<SetStateAction<string>>;
   categorias: string[];
   contagemCategorias: Record<string, number>;
+  contagemTamanhos: Record<string, number>;
+  contagemCores: Record<string, number>;
   categoriaFiltro: string;
   setCategoriaFiltro: Dispatch<SetStateAction<string>>;
   carregando: boolean;
@@ -45,6 +47,8 @@ export function StorefrontPage(props: StorefrontPageProps) {
     setBusca,
     categorias,
     contagemCategorias,
+    contagemTamanhos,
+    contagemCores,
     categoriaFiltro,
     setCategoriaFiltro,
     carregando,
@@ -130,6 +134,8 @@ export function StorefrontPage(props: StorefrontPageProps) {
             totalFavoritos={favoritos.length}
             tamanhosDisponiveis={tamanhosDisponiveis}
             coresDisponiveis={coresDisponiveis}
+            contagemTamanhos={contagemTamanhos}
+            contagemCores={contagemCores}
             totalPecas={produtosFiltrados.length}
             algumFiltroAtivo={algumFiltroAtivo}
             limparFiltros={limparFiltros}
