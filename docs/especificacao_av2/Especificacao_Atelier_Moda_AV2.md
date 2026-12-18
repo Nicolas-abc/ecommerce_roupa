@@ -1,5 +1,5 @@
 ---
-title: "Especificação do Projeto de Software: E-Commerce de Moda e Vestuário (AV2) — versão alinhada ao código"
+title: "Especificação do Projeto de Software: E-Commerce de Moda e Vestuário (AV2) — versão atualizada"
 lang: pt-BR
 ---
 
