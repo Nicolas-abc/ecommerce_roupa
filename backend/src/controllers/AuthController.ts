@@ -28,7 +28,7 @@ export class AuthController {
       return res.json({ token, usuario: adminUser });
     }
 
-    return res.status(401).json({ error: 'E-mail ou senha de administrador inválidos.' });
+    return res.status(401).json({ erro: 'E-mail ou senha de administrador inválidos.' });
   };
 
   logout = (req: Request, res: Response): Response => {

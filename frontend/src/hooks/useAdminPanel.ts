@@ -67,7 +67,7 @@ export function useAdminPanel({
     );
     const criticos = produtos.reduce(
       (total, produto) =>
-        total + produto.variantes.filter((variante) => variante.quantidadeEstoque <= 3).length,
+        total + produto.variantes.filter((variante) => variante.quantidadeEstoque > 0 && variante.quantidadeEstoque <= 3).length,
       0
     );
     return {

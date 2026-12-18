@@ -3,7 +3,7 @@ import { rateLimit } from 'express-rate-limit';
 const opcoesComuns = {
   standardHeaders: 'draft-8' as const,
   legacyHeaders: false,
-  message: { error: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.' },
+  message: { erro: 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente novamente.' },
 };
 
 // Pagamento simulado, cancelamento, confirmação de recebimento e trocas (contador compartilhado).

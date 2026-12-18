@@ -27,6 +27,6 @@ test('converte código de rastreio duplicado em conflito 409 com mensagem clara'
 
   assert.equal(resposta.statusCode, 409);
   assert.deepEqual(resposta.body, {
-    error: 'Este código de rastreio já está associado a outro pedido. Informe um código diferente.',
+    erro: 'Este código de rastreio já está associado a outro pedido. Informe um código diferente.',
   });
 });

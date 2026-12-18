@@ -158,3 +158,112 @@ test('não edita produto excluído ou com preço inválido', async () => {
     /preço base deve ser maior que zero/
   );
 });
+
+test('RN02: SKU que só muda em maiúsculas/minúsculas é repetição no mesmo cadastro', async () => {
+  const service = new ProdutoServiceImpl(repository);
+
+  await assert.rejects(
+    service.salvarProduto({
+      nome: 'Camisa',
+      categoria: 'Camisas & Tops',
+      precoBase: 100,
+      variantes: [
+        { sku: 'cam-m', cor: 'Azul', tamanho: 'M', quantidadeEstoque: 5 },
+        { sku: ' CAM-M ', cor: 'Azul', tamanho: 'M', quantidadeEstoque: 5 },
+      ],
+    }),
+    (erro: unknown) => erro instanceof Error && /CAM-M' foi repetido/.test(erro.message)
+  );
+});
+
+test('RN02: consulta o banco e grava o SKU em maiúsculas', async () => {
+  const consultados: string[] = [];
+  let salvo: { sku: string }[] = [];
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async findBySku(sku) {
+      consultados.push(sku);
+      return null;
+    },
+    async save(dados) {
+      salvo = dados.variantes;
+      return {
+        id: 1,
+        variantes: dados.variantes.map((v) => ({ ...v, id: v.sku, produtoId: 1, imagemUrl: null })),
+      } as unknown as Awaited<ReturnType<IProdutoRepository['save']>>;
+    },
+  });
+
+  await service.salvarProduto({
+    nome: 'Camisa',
+    categoria: 'Camisas & Tops',
+    precoBase: 100,
+    variantes: [{ sku: ' cam-m ', cor: 'Azul', tamanho: 'M', quantidadeEstoque: 5 }],
+  });
+
+  assert.deepEqual(consultados, ['CAM-M']);
+  assert.equal(salvo[0]?.sku, 'CAM-M');
+});
+
+test('RN02: SKU já cadastrado em maiúsculas recusa a versão em minúsculas', async () => {
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async findBySku(sku) {
+      return sku === 'CAM-M' ? ({ sku } as unknown as Awaited<ReturnType<IProdutoRepository['findBySku']>>) : null;
+    },
+  });
+
+  await assert.rejects(
+    service.salvarProduto({
+      nome: 'Camisa',
+      categoria: 'Camisas & Tops',
+      precoBase: 100,
+      variantes: [{ sku: 'cam-m', cor: 'Azul', tamanho: 'M', quantidadeEstoque: 5 }],
+    }),
+    /já está em uso no catálogo/
+  );
+});
+
+test('RN02: nova variante é gravada com SKU em maiúsculas', async () => {
+  let skuGravado = '';
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async findById() {
+      return { id: 3, ativo: true, variantes: [] } as unknown as Awaited<ReturnType<IProdutoRepository['findById']>>;
+    },
+    async addVariante(_id, dados) {
+      skuGravado = dados.sku;
+      return { ...dados } as unknown as Awaited<ReturnType<IProdutoRepository['addVariante']>>;
+    },
+  });
+
+  await service.adicionarVariante(3, { sku: 'vest-p', cor: 'Preto', tamanho: 'P', quantidadeEstoque: 2 });
+
+  assert.equal(skuGravado, 'VEST-P');
+});
+
+test('RN03: alerta de estoque crítico considera só saldo entre 1 e 3', async () => {
+  const service = new ProdutoServiceImpl({
+    ...repository,
+    async save(dados) {
+      return {
+        id: 1,
+        variantes: dados.variantes.map((v) => ({ ...v, id: v.sku, produtoId: 1, imagemUrl: null })),
+      } as unknown as Awaited<ReturnType<IProdutoRepository['save']>>;
+    },
+  });
+
+  const { alertasEstoqueBaixo } = await service.salvarProduto({
+    nome: 'Camisa',
+    categoria: 'Camisas & Tops',
+    precoBase: 100,
+    variantes: [
+      { sku: 'A-0', cor: 'Azul', tamanho: 'P', quantidadeEstoque: 0 },
+      { sku: 'A-1', cor: 'Azul', tamanho: 'M', quantidadeEstoque: 1 },
+      { sku: 'A-3', cor: 'Azul', tamanho: 'G', quantidadeEstoque: 3 },
+      { sku: 'A-4', cor: 'Azul', tamanho: 'GG', quantidadeEstoque: 4 },
+    ],
+  });
+
+  assert.deepEqual(alertasEstoqueBaixo.map((v) => v.sku), ['A-1', 'A-3']);
+});
