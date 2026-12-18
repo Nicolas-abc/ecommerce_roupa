@@ -10,6 +10,16 @@ import type {
 } from '../repositories/interfaces/IProdutoRepository.js';
 import type { IProdutoService, ResultadoCriacaoProduto } from './interfaces/IProdutoService.js';
 
+/** RN02: SKUs são comparados e gravados sem espaços nas pontas e em maiúsculas. */
+export function normalizarSku(sku: string): string {
+  return sku.trim().toUpperCase();
+}
+
+/** RN03: estoque crítico é saldo entre 1 e 3; saldo 0 é esgotado, não crítico. */
+export function estoqueCritico(quantidade: number): boolean {
+  return quantidade > 0 && quantidade <= 3;
+}
+
 export class ProdutoServiceImpl implements IProdutoService {
   constructor(private readonly produtoRepository: IProdutoRepository) {}
 
@@ -34,6 +44,7 @@ export class ProdutoServiceImpl implements IProdutoService {
     }
 
     const skusNoCadastro = new Set<string>();
+    const variantesNormalizadas: CriarProdutoDTO['variantes'] = [];
     for (const v of dados.variantes) {
       if (
         typeof v.sku !== 'string' ||
@@ -49,20 +60,22 @@ export class ProdutoServiceImpl implements IProdutoService {
         throw new AppError('Todas as variantes exigem SKU, cor, tamanho e estoque válido.', 400);
       }
 
-      const skuNormalizado = v.sku.trim().toUpperCase();
+      // RN02: o SKU é sempre gravado em maiúsculas, então "cam-m" e "CAM-M" são o mesmo código.
+      const skuNormalizado = normalizarSku(v.sku);
       if (skusNoCadastro.has(skuNormalizado)) {
-        throw new AppError(`O código SKU '${v.sku}' foi repetido em mais de uma variante.`, 409);
+        throw new AppError(`O código SKU '${skuNormalizado}' foi repetido em mais de uma variante.`, 409);
       }
       skusNoCadastro.add(skuNormalizado);
 
-      const skuExistente = await this.produtoRepository.findBySku(v.sku);
+      const skuExistente = await this.produtoRepository.findBySku(skuNormalizado);
       if (skuExistente) {
-        throw new AppError(`O código SKU '${v.sku}' já está em uso no catálogo.`, 409);
+        throw new AppError(`O código SKU '${skuNormalizado}' já está em uso no catálogo.`, 409);
       }
+      variantesNormalizadas.push({ ...v, sku: skuNormalizado });
     }
 
-    const produto = await this.produtoRepository.save(dados);
-    const alertasEstoqueBaixo = produto.variantes.filter((v) => v.quantidadeEstoque <= 3);
+    const produto = await this.produtoRepository.save({ ...dados, variantes: variantesNormalizadas });
+    const alertasEstoqueBaixo = produto.variantes.filter((v) => estoqueCritico(v.quantidadeEstoque));
 
     return { produto, alertasEstoqueBaixo };
   }
@@ -143,12 +156,13 @@ export class ProdutoServiceImpl implements IProdutoService {
       throw new AppError('Produto não encontrado.', 404);
     }
 
-    const existente = await this.produtoRepository.findBySku(dados.sku);
+    const sku = normalizarSku(dados.sku);
+    const existente = await this.produtoRepository.findBySku(sku);
     if (existente) {
-      throw new AppError(`Já existe uma variante cadastrada com o SKU '${dados.sku}'.`, 409);
+      throw new AppError(`Já existe uma variante cadastrada com o SKU '${sku}'.`, 409);
     }
 
-    return this.produtoRepository.addVariante(produtoId, dados);
+    return this.produtoRepository.addVariante(produtoId, { ...dados, sku });
   }
 
   async removerProduto(id: number): Promise<void> {
