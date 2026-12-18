@@ -1,0 +1,21 @@
+flowchart TB
+  subgraph FE["PACKAGE: frontend (SPA React 19 + Vite + Tailwind 4)"]
+    F1["App.tsx + pages/ + components/ (layout, storefront, cart, admin, ui)"] --> F2["hooks/ (useStorefront, useAdminPanel, useExchangePortal, useOrderTracking, useVendasAdmin, useAppController)"]
+    F2 --> F3["services/api.ts (REST client + sessionStorage do token)"]
+  end
+  subgraph BE["PACKAGE: backend (API REST Node.js + Express 5 + TypeScript)"]
+    B1["routes/index.ts (Composition Root)"] --> B2["middlewares/ (adminAuth, rateLimits, productImageUpload, errorHandler) + auth/adminSession"]
+    B2 --> B3["controllers/ (AuthController, ProdutoController, PedidoController)"]
+    B3 --> B4["services/ (ProdutoServiceImpl, PedidoServiceImpl, TrocaServiceImpl, frete.ts)"]
+    B4 --> B5["utils/ (regrasPedido, regrasTroca, cpf, filtroPedidos)"]
+    B4 --> B6["repositories/ (IProdutoRepository, IPedidoRepository e implementações)"]
+    B4 --> B7["services/email/ (NotificadorPedido, EmailPedidoSender, templates)"]
+    B6 --> B8["lib/prisma.ts (PrismaClient + adapter-pg)"]
+  end
+  subgraph INF["PACKAGE: Infraestrutura (Docker Compose)"]
+    D1[("PostgreSQL 16")]
+    D2["Mailpit (dev) / SMTP / API Brevo"]
+  end
+  F3 -- "HTTP / JSON (REST)" --> B1
+  B8 -- "SQL / TCP 5432" --> D1
+  B7 -- "SMTP ou HTTPS" --> D2

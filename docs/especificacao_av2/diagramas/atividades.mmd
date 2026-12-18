@@ -1,0 +1,33 @@
+flowchart TD
+  A([Início]) --> B[Cliente navega, filtra ou busca na vitrine]
+  B --> C[Seleciona cor e tamanho]
+  C --> D{Variante tem estoque? RN04}
+  D -- Não --> E[Botão desabilitado] --> C
+  D -- Sim --> F[Adiciona à sacola]
+  F --> G{Quantidade excede o saldo? RN06}
+  G -- Sim --> H[Exibe aviso de limite] --> I
+  G -- Não --> I[Sacola calcula subtotal]
+  I --> J[Checkout: nome, e-mail, CPF, endereço com CEP e forma de pagamento]
+  J --> K[Estimativa de frete pela UF: POST /api/frete/estimativa RN07]
+  K --> L[Revisão do pedido]
+  L --> M[Confirmar: POST /api/pedidos]
+  M --> N{Dados válidos? RN08}
+  N -- Não --> O[HTTP 400: cliente corrige os dados] --> J
+  N -- Sim --> P{Já existe pedido pendente para o e-mail? RN06}
+  P -- Sim --> Q[HTTP 409: retomar ou cancelar em Acompanhar pedido]
+  P -- Não --> R[Transação Serializable: confere e reserva estoque RN05]
+  R --> S{Estoque suficiente para todos os itens?}
+  S -- Não --> T[Rollback e HTTP 409] --> C
+  S -- Sim --> U[Cria Pedido PENDENTE_PAGAMENTO com reserva de 30 min]
+  U --> V{Cliente aprova o pagamento simulado em até 30 min?}
+  V -- Cancela --> W[POST /pedidos/:id/cancelar: libera estoque RN15]
+  V -- Prazo esgotado --> X[Rotina de expiração cancela e libera estoque RN15]
+  V -- Aprova --> Y[POST /pedidos/:id/pagamento-simulado: revalida produtos ativos]
+  Y --> Z[Pedido PAGO]
+  Z --> Z1[Exibe confirmação e limpa sacola]
+  Z --> Z2[E-mail de pagamento aprovado em segundo plano RN14]
+  W --> FIM([Fim])
+  X --> FIM
+  Z1 --> FIM
+  Z2 --> FIM
+  Q --> FIM
