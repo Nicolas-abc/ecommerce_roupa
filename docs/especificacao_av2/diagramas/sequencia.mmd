@@ -1,0 +1,36 @@
+%%{init: {"sequence": {"actorMargin": 18, "width": 165, "boxMargin": 6, "messageMargin": 26, "messageFontSize": 15, "actorFontSize": 14, "noteFontSize": 14, "wrap": true}}}%%
+sequenceDiagram
+  actor C as Cliente
+  participant S as SPA (useStorefront + api.ts)
+  participant PC as PedidoController
+  participant PS as PedidoServiceImpl
+  participant PR as PedidoRepositoryImpl
+  participant DB as PostgreSQL
+  participant N as NotificadorPedido / SMTP
+  C->>S: Confirma o pedido
+  S->>PC: POST /api/pedidos
+  PC->>PS: criar(body)
+  PS->>PS: valida RN08, mascara CPF
+  PS->>PR: criar(dto)
+  PR->>DB: BEGIN Serializable (RN05)
+  PR->>DB: há pendente p/ e-mail? (RN06)
+  loop cada item
+    PR->>DB: updateMany estoque >= qtd
+    alt sem saldo
+      DB-->>PR: ROLLBACK
+      PC-->>S: HTTP 409
+    end
+  end
+  PR->>DB: frete pela UF (RN07), cria PENDENTE_PAGAMENTO (30 min)
+  DB-->>PR: COMMIT
+  PC-->>S: HTTP 201
+  S-->>C: Etapa de pagamento simulado
+  C->>S: Aprovar pagamento
+  S->>PC: POST /pedidos/:id/pagamento-simulado
+  PC->>PS: confirmarPagamentoSimulado
+  PS->>PR: confirmarPagamentoSimulado(id)
+  PR->>DB: Serializable: revalida produtos, status PAGO
+  PC-->>S: HTTP 200 (PAGO)
+  S-->>C: Confirmação com nº do pedido
+  PS-)N: enviarEmSegundoPlano
+  N-->>C: E-mail de pagamento aprovado (RN14)

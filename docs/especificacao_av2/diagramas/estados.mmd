@@ -1,0 +1,17 @@
+stateDiagram-v2
+  [*] --> PENDENTE_PAGAMENTO : checkout (reserva estoque, 30 min)
+  PENDENTE_PAGAMENTO --> PAGO : pagamento simulado (e-mail de confirmação)
+  PENDENTE_PAGAMENTO --> CANCELADO : cliente/lojista cancela ou expira (libera estoque, e-mail)
+  PAGO --> CANCELADO : cancelamento antes do envio (estorno simulado, e-mail)
+  PAGO --> ENVIADO : lojista registra envio e rastreio (e-mail)
+  ENVIADO --> ENTREGUE : lojista confirma entrega (e-mail)
+  ENTREGUE --> ENTREGUE : cliente confirma recebimento
+  ENTREGUE --> TROCA_SOLICITADA : troca ou vale em até 7 dias (e-mail)
+  ENTREGUE --> DEVOLUCAO_SOLICITADA : arrependimento em até 7 dias (e-mail)
+  TROCA_SOLICITADA --> TROCA_CONCLUIDA : lojista conclui troca
+  TROCA_SOLICITADA --> VALE_EMITIDO : lojista emite vale
+  DEVOLUCAO_SOLICITADA --> REEMBOLSADO : lojista conclui estorno simulado
+  CANCELADO --> [*]
+  TROCA_CONCLUIDA --> [*]
+  VALE_EMITIDO --> [*]
+  REEMBOLSADO --> [*]

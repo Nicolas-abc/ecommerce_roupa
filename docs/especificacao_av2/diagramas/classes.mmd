@@ -1,0 +1,199 @@
+classDiagram
+  direction TB
+  class AppSPA {
+    <<Boundary>>
+    +useStorefront()
+    +useAdminPanel()
+    +useExchangePortal()
+    +useOrderTracking()
+    +useAppController()
+  }
+  class ApiService {
+    <<Boundary>>
+    +loginAdmin(email, senha)
+    +listarProdutos()
+    +criarPedido(dados)
+    +confirmarPagamentoSimulado(id, email)
+    +cancelarPedido(id, email)
+    +consultarPedido(id, email)
+    +solicitarTroca(dados)
+  }
+  class AdminAuth {
+    <<Control>>
+    +adminAuth(req, res, next)
+  }
+  class AuthController {
+    <<Control>>
+    +login()
+    +logout()
+  }
+  class ProdutoController {
+    <<Control>>
+    +listar()
+    +criar()
+    +atualizar()
+    +adicionarVariante()
+    +atualizarEstoque()
+    +remover()
+    +servirImagem()
+  }
+  class PedidoController {
+    <<Control>>
+    +estimarFrete()
+    +criar()
+    +acompanhar()
+    +confirmarPagamentoSimulado()
+    +cancelarPedidoCliente()
+    +cancelarPedidoAdmin()
+    +marcarEnviado()
+    +marcarEntregue()
+    +confirmarRecebimentoCliente()
+    +solicitarTroca()
+    +marcarSolicitacaoRecebida()
+    +concluirSolicitacao()
+    +listar()
+    +resumo()
+  }
+  class IProdutoService {
+    <<Interface>>
+  }
+  class ProdutoServiceImpl {
+    <<Control>>
+    +salvarProduto(dados)
+    +atualizarProduto(id, dados)
+    +listarCatalogo()
+    +atualizarEstoqueVariante(sku, qtd)
+    +adicionarVariante(id, dados)
+    +removerProduto(id)
+  }
+  class IPedidoService {
+    <<Interface>>
+  }
+  class ITrocaService {
+    <<Interface>>
+  }
+  class PedidoServiceImpl {
+    <<Control>>
+    -notificador: NotificadorPedido
+    -trocaService: ITrocaService
+    +criar(dados)
+    +confirmarPagamentoSimulado(id, dados)
+    +cancelarPedidoCliente(id, dados)
+    +expirarPedidosPendentes()
+    +marcarEnviado(id, rastreio)
+    +marcarEntregue(id)
+  }
+  class TrocaServiceImpl {
+    <<Control>>
+    +solicitarTroca(dados)
+    +marcarSolicitacaoRecebida(id)
+    +concluirSolicitacao(id)
+  }
+  class NotificadorPedido {
+    <<Control>>
+    +enviarEmSegundoPlano(descricao, envio)
+    +notificarAtualizacao(pedido, titulo, msg)
+    +notificarCancelamento(pedido)
+  }
+  class IEmailPedidoSender {
+    <<Interface>>
+    +enviarConfirmacao(pedido)
+    +enviarAvisoEnvio(pedido)
+    +enviarAtualizacao(dados)
+  }
+  class SmtpEmailPedidoSender {
+    <<Provider>>
+    nodemailer ou API Brevo
+  }
+  class IProdutoRepository {
+    <<Interface>>
+  }
+  class ProdutoRepositoryImpl {
+    <<Repository>>
+  }
+  class IPedidoRepository {
+    <<Interface>>
+  }
+  class PedidoRepositoryImpl {
+    <<Repository>>
+  }
+  class Produto {
+    <<Entity>>
+    +id: Int
+    +nome: String
+    +precoBase: Decimal
+    +categoria: String
+    +ativo: Boolean
+  }
+  class VarianteProduto {
+    <<Entity>>
+    +sku: String
+    +cor: String
+    +tamanho: String
+    +quantidadeEstoque: Int
+  }
+  class ImagemProduto {
+    <<Entity>>
+    +id: String
+    +mimeType: String
+    +dados: Bytes
+  }
+  class Pedido {
+    <<Entity>>
+    +id: Int
+    +clienteNome / clienteEmail / clienteCpf
+    +endereco: CEP, logradouro, nº, bairro, cidade, UF
+    +status: String
+    +valorFrete: Decimal
+    +valorTotal: Decimal
+    +expiraEm / pagoEm / enviadoEm / entregueEm
+    +codigoRastreio: String
+    +recebimentoConfirmadoEm / canceladoEm / estornadoEm
+  }
+  class ItemPedido {
+    <<Entity>>
+    +varianteSku: String
+    +nomeProduto / cor / tamanho
+    +quantidade: Int
+    +precoUnitario: Decimal
+  }
+  class SolicitacaoTroca {
+    <<Entity>>
+    +acaoDesejada: String
+    +motivo: String
+    +quantidade: Int
+    +varianteDesejadaSku: String
+    +status: String
+    +codigoPostagem: String
+    +codigoVale / valorVale / valorReembolsado
+  }
+  AppSPA --> ApiService
+  ApiService --> AuthController
+  ApiService --> AdminAuth : rotas protegidas
+  ApiService --> ProdutoController : rotas públicas
+  ApiService --> PedidoController : rotas públicas
+  AdminAuth --> ProdutoController
+  AdminAuth --> PedidoController
+  ProdutoController --> IProdutoService
+  IProdutoService <|.. ProdutoServiceImpl
+  ProdutoServiceImpl --> IProdutoRepository
+  IProdutoRepository <|.. ProdutoRepositoryImpl
+  PedidoController --> IPedidoService
+  ITrocaService <|-- IPedidoService
+  IPedidoService <|.. PedidoServiceImpl
+  ITrocaService <|.. TrocaServiceImpl
+  PedidoServiceImpl --> TrocaServiceImpl
+  PedidoServiceImpl --> NotificadorPedido
+  TrocaServiceImpl --> NotificadorPedido
+  NotificadorPedido --> IEmailPedidoSender
+  IEmailPedidoSender <|.. SmtpEmailPedidoSender
+  PedidoServiceImpl --> IPedidoRepository
+  TrocaServiceImpl --> IPedidoRepository
+  IPedidoRepository <|.. PedidoRepositoryImpl
+  ProdutoRepositoryImpl --> Produto
+  ProdutoRepositoryImpl --> ImagemProduto
+  PedidoRepositoryImpl --> Pedido
+  Produto "1" *-- "1..*" VarianteProduto
+  Pedido "1" *-- "1..*" ItemPedido
+  Pedido "1" o-- "0..*" SolicitacaoTroca
+  ItemPedido "0..1" -- "0..*" SolicitacaoTroca

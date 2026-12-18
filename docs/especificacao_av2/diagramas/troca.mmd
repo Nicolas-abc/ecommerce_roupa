@@ -1,0 +1,12 @@
+flowchart TD
+  C((Cliente)) -- "1: informa pedido, e-mail, item, quantidade e ação" --> EP[ExchangePortal / useExchangePortal]
+  EP -- "2: POST /api/trocas" --> PC[PedidoController]
+  PC -- "3: solicitarTroca(body)" --> PS[PedidoServiceImpl]
+  PS -- "4: delega" --> TS[TrocaServiceImpl]
+  TS -- "5: valida dados, e-mail e prazo de 7 dias (RN09, RN13)" --> RT[utils/regrasTroca.ts]
+  TS -- "6: criarSolicitacaoTroca (REV-XXXXXX-BR)" --> PR[PedidoRepositoryImpl]
+  PR -- "6.1: Serializable: ENTREGUE → TROCA_SOLICITADA ou DEVOLUCAO_SOLICITADA" --> DB[(PostgreSQL)]
+  PR -- "6.2: create SolicitacaoTroca" --> DB
+  TS -- "7: notificarAtualizacao (protocolo)" --> N[NotificadorPedido]
+  N -. "8: e-mail com o código de postagem" .-> C
+  PC -. "9: HTTP 201 + codigoPostagem" .-> EP

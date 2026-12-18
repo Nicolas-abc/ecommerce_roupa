@@ -1,0 +1,6 @@
+stateDiagram-v2
+  direction LR
+  [*] --> SOLICITADA : POST /api/trocas
+  SOLICITADA --> RECEBIDA : PATCH /trocas/:id/recebida
+  RECEBIDA --> CONCLUIDA : PATCH /trocas/:id/concluir (ajusta estoque)
+  CONCLUIDA --> [*]
