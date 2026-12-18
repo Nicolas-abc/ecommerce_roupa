@@ -23,7 +23,7 @@ test('login do painel: logins certos não gastam o limite; só as tentativas err
   const url = await servidor(t, (app) => {
     app.post('/login', limitarLoginAdmin, (req, res) => {
       if (req.body?.senha === 'certa') return res.json({ ok: true });
-      return res.status(401).json({ error: 'E-mail ou senha de administrador inválidos.' });
+      return res.status(401).json({ erro: 'E-mail ou senha de administrador inválidos.' });
     });
   });
   const entrar = (senha: string) =>
@@ -37,7 +37,7 @@ test('login do painel: logins certos não gastam o limite; só as tentativas err
   }
   const bloqueado = await entrar('errada');
   assert.equal(bloqueado.status, 429);
-  assert.match((await bloqueado.json()).error, /Muitas tentativas/);
+  assert.match((await bloqueado.json()).erro, /Muitas tentativas/);
 });
 
 test('limites das ações do cliente e da criação de pedidos', async (t) => {
